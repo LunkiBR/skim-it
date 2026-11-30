@@ -82,6 +82,32 @@ export function hexToOklch(hex: string): { L: number; C: number; H: number } {
  */
 export const FALLBACK_HUES = [190, 210, 230, 250, 270, 290, 310, 330, 350] as const
 
+/** Cores de escolha rápida do cartão: os matizes de reserva; o nome de cada uma é a chave `cor.<matiz>` do i18n. */
+export const COLOR_CHOICES = FALLBACK_HUES
+
+/** Chave, no store do plugin, da cor que a pessoa escolheu para um projeto (um número de 0 a 360, ou 'auto'). Só dela: nenhum arquivo muda. */
+export const colorKey = (root: string) => 'cor:' + root
+
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/[\s_]+/g, '-')
+
+/** Lê o que a pessoa escolheu: nome da paleta (nas duas línguas), #rrggbb, #rgb ou auto (hue null limpa a escolha). */
+export function parseColorArg(arg: string, lang: Lang): { hue: number | null; label: string } | { error: string } {
+  const v = plain(arg)
+  if (['auto', 'automatica', 'automatico', 'automatic'].includes(v)) return { hue: null, label: tr(lang, 'cor.auto') }
+  const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/.exec(v)
+  if (hex) {
+    const h = hex[1] as string
+    const full = '#' + (h.length === 3 ? [...h].map(c => c + c).join('') : h)
+    const { C, H } = hexToOklch(full)
+    // Cinza não tem matiz: o motor de cor só usa o matiz, então não há o que escolher.
+    if (C < 0.025) return { error: tr(lang, 'cor.gray', { v: full }) }
+    return { hue: Math.round(H) % 360, label: full }
+  }
+  for (const h of COLOR_CHOICES)
+    for (const l of ['pt', 'en'] as const) if (plain(tr(l, ('cor.' + h) as 'cor.190')) === v) return { hue: h, label: tr(lang, ('cor.' + h) as 'cor.190') }
+  return { error: tr(lang, 'cor.unknown', { v: arg }) }
+}
+
 function hash(s: string): number {
   let h = 2166136261
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)

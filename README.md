@@ -66,6 +66,8 @@ claude plugin disable skim-it
 claude plugin uninstall skim-it
 ```
 
+After an update, quit Claude Desktop completely and open it again: the Desktop loads a mod only when it starts.
+
 The sessions leave one small file each in `~/.claude/skim-it/fleet/`; delete `~/.claude/skim-it` after uninstalling to remove every trace.
 
 ## What changes
@@ -163,17 +165,38 @@ The sessions panel lists all sessions of the project grouped by state, with whoe
 </p>
 
 A calm, high-contrast look: tinted grays, primary text at 7:1 on every surface, color only where it means something.
-Each project gets its own color, from your brand file or from a stable hash of the repository, and the look follows the session you typed in last.
+Each project gets its own color and the look follows the session you typed in last.
 Red, green and amber never stand for a project.
+
+Pick the color in one click: the settings card has a button for each of nine colors (teal, cyan, sky, blue, indigo, violet, purple, magenta, pink), and `/skim-it color #4b63ce` takes any other.
+The choice is yours alone, for that project only, and lives in the plugin's store: no file changes and nothing to approve.
+It wins over the brand file and works even with "background follows" off; `auto` hands the color back to the [brand file](#brand-file) or, without one, to a stable hash of the repository.
+The color engine keeps the same contrast targets whatever you pick, and the surfaces of the look take a little of the project hue.
+The right side pane (Files, Changes, Side chat) keeps the Desktop's own colors: a mod's theme does not reach it.
 
 ### A background that follows the session
 
 <p align="center">
-  <img alt="Three backgrounds side by side: calm and nearly gray at rest, the project color while working, amber light at the edges while waiting for you" src="https://github.com/LunkiBR/skim-it/raw/media/frames/background-states.jpg" width="880">
+  <img alt="Four backgrounds: the Nebula art at rest in soft project tones, working in full project color, waiting for you in aurora colors over a plum ground, and the Currents art working, with diagonal filaments along the sides" src="https://github.com/LunkiBR/skim-it/raw/media/frames/background-art.jpg" width="880">
 </p>
 
-Behind the frosted glass, the background tells you the session's state at a glance: nearly gray at rest, the project's color breathing slowly while it works, and amber light along the edges while it waits for you.
-It goes to rest or amber only after 5 steady seconds, and stays on the project color while a background agent is still running, so the short turns between background tasks do not make it blink.
+Behind the frosted glass, the background tells you the session's state at a glance, readable even when the window is small and the details are gone:
+
+| State | Background |
+|---|---|
+| At rest | Soft tones of the project color over a light glow, neither dark nor bright |
+| Working | The project color in full |
+| Waiting for you | The whole background turns to the aurora colors (violet, magenta, rose, coral, peach) over a plum ground, the same in every project |
+
+It goes to rest or to waiting only after 5 steady seconds, and stays on working while a background agent is still running, so the short turns between background tasks do not make it blink.
+
+**Background art.** Along the edges sits a braille art, the dots of 400 braille columns in five tones of the project color, with the middle of the window left empty for the text.
+Pick it in the settings card or with `/skim-it background art`: **Nebula** (clouds rising from the bottom and the corners, the default), **Currents** (diagonal filaments along the sides and the bottom) or **None** (color and light only).
+In light mode the art sits on a paper tinted with the project color instead of plain white.
+
+**Still, to save memory.** Nothing in the background moves: an animated, window-sized layer cost about 15 MB more.
+Measured in a headless Edge at 1920×1080, the plain background adds about 12 MB to an empty page, and the art about 36 MB (Nebula) or 41 MB (Currents) on top, per window that shows the background.
+Choose **None** if memory is tight; a split view draws no background at all.
 
 ### One card for every setting
 
@@ -182,6 +205,7 @@ It goes to rest or amber only after 5 steady seconds, and stays on the project c
 </p>
 
 Type `/skim-it` and every setting is in one card; each one is also a [command](#commands).
+Since 0.4.3 the card also has **Background art** (Nebula, Currents, None) and **Pick a color** (nine colors and Automatic); the image above is from before them.
 
 > The film and these images redraw Claude Code Desktop from the mod's own design and code (band, colors and backgrounds), on a demo fleet of sessions like the one `/skim-it demo` shows.
 > In the app the mod draws the same layout with the Desktop's own components, so radius and type follow your Desktop.
@@ -200,13 +224,17 @@ Commands take English or Portuguese words (`density` or `densidade`).
 | `/skim-it look on\|off` | The skim-it look on the Desktop |
 | `/skim-it background follows on\|off` | The look follows the project of the session you typed in last |
 | `/skim-it panel` | Opens or closes the sessions panel |
+| `/skim-it background art nebula\|currents\|none` | Braille art along the background edges, in the project color (also in the settings card) |
+| `/skim-it color teal\|cyan\|sky\|blue\|indigo\|violet\|purple\|magenta\|pink\|#rrggbb\|auto` | This project's color, chosen by you (also one click in the settings card); it lives in the plugin's store, so no file changes |
 | `/skim-it import` | Proposes a brand file from the project's colors; `import approve` writes it |
 | `/skim-it language auto\|pt\|en` | The mod's language; `auto` follows Claude Code |
 | `/skim-it demo` | Shows a sample fleet of seven sessions, for screenshots and recordings |
 
 ## Brand file
 
-Put `.claude/skim-it.json` at the root of a repository to give it a color:
+The quickest way to pick a color is the settings card (`/skim-it`): one button per color, and the whole window changes at once. A color you pick wins over the brand file below, and `auto` hands the choice back to it.
+
+To give a repository a color everyone shares, put `.claude/skim-it.json` at its root:
 
 ```json
 {

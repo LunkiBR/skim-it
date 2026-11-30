@@ -8,7 +8,7 @@ import { isScratch } from './fleetcore'
 import { projectLook } from './lookgen'
 import { getLang, tr } from './i18n'
 import { SCENE_HUE } from './look'
-import { areaFor, parseConfig, projectHue, relPath } from './project'
+import { areaFor, colorKey, parseConfig, projectHue, relPath } from './project'
 import type { ProjectConfig, ProjectState } from './project'
 
 // O engine lê as referências dos atoms no código-fonte: plugin e key têm de ser literais.
@@ -33,16 +33,25 @@ export async function loadProject($: any) {
     } catch {
       // sem arquivo é normal
     }
+    // A cor que a pessoa escolheu para este projeto (cartão ou /skim-it cor) vence o arquivo de marca; 'auto' ou nada volta a ele.
+    let own: number | undefined
+    try {
+      const v = await $.store.get(colorKey(root))
+      if (typeof v === 'number' && Number.isFinite(v)) own = ((v % 360) + 360) % 360
+    } catch {
+      // sem store: sem escolha
+    }
     // Chat avulso fica neutro.
-    const neutral = isScratch(cwd) && !config
+    const neutral = own === undefined && isScratch(cwd) && !config
     const area = areaFor(config, relPath(root, cwd) ?? '')
     const state: ProjectState = {
       root,
-      hue: neutral ? SCENE_HUE : projectHue(config, root),
+      hue: own ?? (neutral ? SCENE_HUE : projectHue(config, root)),
       tipo: config?.tipo ?? 'projeto',
       hasConfig: config !== null,
     }
-    if (config?.marca?.primaria) state.accent = config.marca.primaria
+    // O acento da marca é uma cor exata, de outro matiz: com escolha própria o acento sai do matiz escolhido.
+    if (config?.marca?.primaria && own === undefined) state.accent = config.marca.primaria
     if (area) state.intensidade = area.intensidade
     await update($, projeto, () => state)
   } catch {

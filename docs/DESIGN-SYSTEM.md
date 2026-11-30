@@ -15,6 +15,7 @@ The design file it came from has the same tokens as variables with light and dar
 ## Neutrals
 
 Warm grays at hue 75, so the app never looks blue-cold or yellowed.
+With a project look (background follows the project, or a color you chose for it), the surfaces take a little of the project hue at the same lightness (chroma 0.024 dark, 0.014 light), so opaque panels such as the right side pane follow the project like the glass sidebar does; text stays neutral.
 
 | Token | Dark (L) | Light (L) | Use |
 |---|---|---|---|
@@ -87,10 +88,27 @@ Each state has a signal you can read from the edges around the frosted glass:
 | State | Ground | Light |
 |---|---|---|
 | Idle | Almost gray (30% of the project chroma) | No glow |
-| Working | Project color | Strong project glow in two corners, breathing slowly |
-| Waiting for you | Almost gray again | Amber light along the window edges, strongest at the top, pulsing; the band's amber in dark mode, a lighter gold in light mode |
+| Working | Project color | Strong project glow in two corners |
+| Waiting for you | Almost gray again | The aurora: a band of colors along the top of the window (coral, peach, rose, magenta, violet), fading downward; the same in every project, added to the dark ground and multiplied on the light one |
 
-Amber stays in narrow, bright rims: a wide, faint amber over a dark ground reads as brown.
+The background never moves: an animated, window-sized layer cost about 15 MB more in a headless Edge, and RAM is the bottleneck we design for.
+
+### Background art
+
+On top of the light, an optional braille art (`hooks/braille.ts`), chosen in the settings card: Nebula (rising from the bottom and the corners) or Currents (diagonal filaments along the sides and the bottom), or none.
+It is 400 braille columns of dots in five colors, mixed by ordered dithering, and the middle of the window stays empty for the text.
+The drawing is the same in every project and state; only the color changes:
+
+| State | Art |
+|---|---|
+| Idle | Four neighbor tones of the project hue, half the chroma, over a soft light in the project color |
+| Working | The same tones at full chroma |
+| Waiting for you | The whole art in the aurora colors over a plum ground; the aurora band at the top is dropped |
+
+In light mode the art sits on a paper tinted with the project color, never plain white.
+Measured in a headless Edge at 1920×1080: the plain frosted background adds about 12 MB to an empty page, Nebula about 36 MB more and Currents about 41 MB more.
+
+The band and its alert keep amber. The background uses the aurora for the same meaning (it replaced a gold light on 2026-11-28, which looked ugly): a wide, faint amber over a dark ground read as brown, so the aurora stays in one bright band at the top and never fills the window.
 
 ## Layout
 

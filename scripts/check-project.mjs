@@ -2,7 +2,8 @@
 // Uso: node --import ./scripts/register.mjs scripts/check-project.mjs
 import assert from 'node:assert/strict'
 import { oklch } from '../hooks/color.ts'
-import { parseConfig, hexToOklch, projectHue, areaFor, sessionTone, relPath, FALLBACK_HUES } from '../hooks/project.ts'
+import { parseConfig, hexToOklch, projectHue, areaFor, sessionTone, relPath, FALLBACK_HUES, COLOR_CHOICES, colorKey, parseColorArg } from '../hooks/project.ts'
+import { TABLES } from '../hooks/i18n.ts'
 import { projectLook, contrast } from '../hooks/lookgen.ts'
 import { proposeConfig, rootRefusal } from '../hooks/importer.ts'
 
@@ -37,6 +38,30 @@ test('projectHue: arquivo, hash estável, paleta longe dos reservados', () => {
   assert.ok(new Set(['/a', '/b', '/c', '/d', '/e', '/f', '/g', '/h', '/i', '/j'].map(k => projectHue(null, k))).size > 3)
   assert.ok(FALLBACK_HUES.length >= 8 && FALLBACK_HUES.length <= 10)
   for (const h of FALLBACK_HUES) for (const r of [29, 85, 142]) assert.ok(dh(h, r) >= 35, `${h} perto de ${r}`)
+})
+test('parseColorArg: nomes nas duas línguas, hex curto e longo, auto, cinza e palavra desconhecida', () => {
+  assert.deepEqual(parseColorArg('azul', 'pt'), { hue: 250, label: 'Azul' })
+  assert.deepEqual(parseColorArg('Blue', 'pt'), { hue: 250, label: 'Azul' })
+  assert.deepEqual(parseColorArg('INDIGO', 'en'), { hue: 270, label: 'Indigo' })
+  assert.deepEqual(parseColorArg('índigo', 'pt'), { hue: 270, label: 'Índigo' })
+  assert.deepEqual(parseColorArg('verde água', 'pt'), { hue: 190, label: 'Verde-água' })
+  assert.deepEqual(parseColorArg('verde-agua', 'pt'), { hue: 190, label: 'Verde-água' })
+  assert.deepEqual(parseColorArg('auto', 'pt'), { hue: null, label: 'Automática' })
+  assert.deepEqual(parseColorArg('Automatic', 'en'), { hue: null, label: 'Automatic' })
+  const hex = parseColorArg('#2f8adc', 'pt')
+  assert.ok(dh(hex.hue, hexToOklch('#2f8adc').H) <= 1 && hex.label === '#2f8adc')
+  assert.equal(parseColorArg('2f8adc', 'pt').hue, hex.hue, 'o # é opcional')
+  assert.equal(parseColorArg('#f00', 'pt').hue, parseColorArg('#ff0000', 'pt').hue, 'hex curto')
+  assert.ok(parseColorArg('#808080', 'pt').error, 'cinza não tem matiz')
+  assert.ok(parseColorArg('roxinho', 'pt').error.includes('roxinho'))
+  assert.ok(parseColorArg('', 'en').error)
+})
+test('colorKey e as cores do cartão: um nome por matiz da paleta, nas duas línguas', () => {
+  assert.equal(colorKey('C:/Projetos/skim-it'), 'cor:C:/Projetos/skim-it')
+  assert.equal(COLOR_CHOICES.length, FALLBACK_HUES.length)
+  for (const h of COLOR_CHOICES) for (const l of ['pt', 'en']) assert.ok(TABLES[l]['cor.' + h], `${l} ${h}`)
+  // Cada cor do cartão gera um look que o Desktop pinta, com o contraste de sempre.
+  for (const h of COLOR_CHOICES) assert.ok(!projectLook(h).problems.some(p => p.startsWith("Desktop won't paint")), `look ${h}`)
 })
 test('rootRefusal: raiz dentro de .git é recusada', () => {
   assert.ok(rootRefusal('C:/repo/.git/modules/sub'))

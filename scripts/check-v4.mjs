@@ -4,6 +4,9 @@ import assert from 'node:assert/strict'
 import { faixa, faixaParts, FAIXA_LEFT_W, planFleet, tierOf, statusIcon, fleetPiece, gitPiece } from '../hooks/desenho.ts'
 import { demoPeers, sessionStatus } from '../hooks/fleetcore.ts'
 import { ambientScene } from '../hooks/ambient.ts'
+import { ARTES, parseArte } from '../hooks/braille.ts'
+import { readFileSync } from 'node:fs'
+import { arquivoArte } from './gen-arte.mjs'
 import { textWidth } from '../hooks/measure.ts'
 import { tokens, numeral, contrast, inkFor, svg, icon, themeAnchors, PRIMARY_NEUTRAL } from '../hooks/v4.ts'
 
@@ -130,7 +133,7 @@ test('frota: espera com título, uma sessão a mais na larga, +N quando não cab
   assert.equal(gitPiece({ branch: '', changes: '', pr: '' }, 250), null)
 })
 
-test('fosco: os três estados se distinguem (repouso apagado, trabalhando na cor do projeto, esperando em âmbar)', () => {
+test('fosco: os três estados se distinguem (repouso apagado, trabalhando na cor do projeto, esperando na aurora)', () => {
   const num = (s, re) => Number(s.match(re)?.[1])
   for (const hue of [190, 272]) {
     const [idle, working, waiting] = ['idle', 'working', 'waiting'].map(state => ambientScene({ hue, state }))
@@ -141,8 +144,43 @@ test('fosco: os três estados se distinguem (repouso apagado, trabalhando na cor
     assert.ok(glow(working) >= 0.4 && amber(working) === 0, 'trabalhando')
     assert.ok(glow(waiting) === 0 && amber(waiting) >= 0.6, 'esperando')
     assert.notEqual(ground(idle), ground(working), 'o chão muda com o trabalho')
-    assert.ok(waiting.includes(tokens(hue, true).a9), 'o âmbar é o da band')
+    assert.ok([0, 1, 2, 3, 4].every(i => waiting.includes(`.w${i}{stop-color:#`)) && waiting.includes('mask="url(#am)"'), 'a aurora de cinco cores')
+    assert.ok(!waiting.includes(tokens(hue, true).a9), 'o amarelo-ouro antigo saiu')
   }
+})
+
+test('hooks/arte-dados.ts é o que o scripts/gen-arte.mjs gera (rode o gerador depois de mudá-lo)', () => {
+  const disk = readFileSync(new URL('../hooks/arte-dados.ts', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  assert.ok(disk === arquivoArte(), 'arte-dados.ts desatualizado: node scripts/gen-arte.mjs')
+})
+
+test('arte em braille: as duas formas, a cor segue o projeto, a espera muda o fundo inteiro e cabe na memória', () => {
+  assert.equal(parseArte(undefined), 'nebulosa')
+  assert.equal(parseArte('correntes'), 'correntes')
+  assert.equal(parseArte('nenhuma'), null)
+  assert.deepEqual(ARTES, ['nebulosa', 'correntes'])
+  const body = svg => svg.slice(svg.indexOf('<g class="bf">'), svg.indexOf('<rect width="1600" height="1000" filter'))
+  const fills = svg => [...svg.matchAll(/\.bf(\d)\{fill:(#[0-9a-f]{6})\}/g)].slice(0, 5).map(m => m[2])
+  for (const arte of ARTES) {
+    const [idle, working, waiting] = ['idle', 'working', 'waiting'].map(state => ambientScene({ hue: 250, state, arte }))
+    for (const [name, svg] of Object.entries({ idle, working, waiting })) {
+      // Cada cena carregada fica perto de 100 KB; um teto de 150 mil caracteres segura a memória do mod e do Desktop.
+      assert.ok(svg.length < 150_000, `${arte} ${name}: ${svg.length}`)
+      assert.ok(!/animation|@keyframes/.test(svg), `${arte} ${name}: o fundo é parado (animação gasta RAM)`)
+    }
+    assert.equal(ambientScene({ hue: 250, state: 'working', arte }), working, 'determinística')
+    // A cor segue o projeto: o desenho é o mesmo, as cores mudam com o matiz.
+    const other = ambientScene({ hue: 150, state: 'working', arte })
+    assert.equal(body(other), body(working), `${arte}: mesmo desenho em outro projeto`)
+    assert.notDeepEqual(fills(other), fills(working), `${arte}: outras cores em outro projeto`)
+    // Na espera, sem a faixa no alto: a arte inteira na paleta da aurora, igual em todo projeto, e a luz de baixo.
+    assert.ok(/\.wm\{mix-blend-mode:screen;opacity:0[;}]/.test(waiting), `${arte}: sem a faixa da aurora`)
+    assert.deepEqual(fills(ambientScene({ hue: 150, state: 'waiting', arte })), fills(waiting), `${arte}: a espera não depende do projeto`)
+    assert.ok(waiting.includes('id="bfu"') && idle.includes('id="bfu"') && !working.includes('id="bfu"'), `${arte}: luz de baixo no repouso e na espera`)
+  }
+  assert.notEqual(body(ambientScene({ hue: 250, state: 'working', arte: 'nebulosa' })), body(ambientScene({ hue: 250, state: 'working', arte: 'correntes' })))
+  assert.ok(!ambientScene({ hue: 250, state: 'working', arte: null }).includes('class="bf"'), 'nenhuma: só o fosco')
+  for (const state of ['idle', 'working', 'waiting']) assert.ok(!/animation|@keyframes/.test(ambientScene({ hue: 250, state })), `fosco ${state}: parado`)
 })
 
 let failed = 0

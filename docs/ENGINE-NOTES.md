@@ -57,6 +57,7 @@ The engine reads the source before running it and refuses the **whole module** w
 - A still background did not paint on Desktop 5.11492.5; a scene (a `Backdrop` hook returning an `Svg`) did. `isDrawn: false` from `$.theme.set` does not decide it.
 - In a split view the Desktop asks for no `Backdrop` at all, and only the focused session gets the frosted glass. Busy illustrations fight the text there, so the background is color only.
 - Two theme mods on the same project (for example `/custom-theme`) overwrite each other on every message.
+- The right side pane (Files, Changes, Side chat) does not take the mod's theme on Desktop (seen 2026-11-30): with a project look whose surfaces were tinted, the window's title bar turned the tinted gray-850 (#0f1e25) while the pane stayed #272822, a color the theme does not hold at all. The context panel there is glass and shows the backdrop.
 
 ## Desktop tools
 

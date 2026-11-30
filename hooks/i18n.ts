@@ -141,7 +141,7 @@ const PT = {
   // fundo
   'alt.idle': 'Fundo fosco na cor do projeto',
   'alt.working': 'Fundo fosco com a cor do projeto mais presente: trabalhando',
-  'alt.waiting': 'Fundo fosco com brilho quente no alto: a sessão espera você',
+  'alt.waiting': 'Fundo fosco com uma faixa de cores no alto: a sessão espera você',
   'scene.idle': 'em repouso',
   'scene.working': 'trabalhando',
   'scene.waiting': 'esperando você',
@@ -165,6 +165,20 @@ const PT = {
   'cmd.lookOff': 'look desligado: o Desktop volta ao tema dele',
   'cmd.fundoOn': 'fundo segue ligado: {look}',
   'cmd.fundoOff': 'fundo segue desligado: {look}',
+  'cor.190': 'Verde-água',
+  'cor.210': 'Ciano',
+  'cor.230': 'Azul-céu',
+  'cor.250': 'Azul',
+  'cor.270': 'Índigo',
+  'cor.290': 'Violeta',
+  'cor.310': 'Roxo',
+  'cor.330': 'Magenta',
+  'cor.350': 'Rosa',
+  'cor.auto': 'Automática',
+  'cor.unknown': 'Não conheço a cor "{v}". Use um nome da paleta (verde-água, ciano, azul-céu, azul, índigo, violeta, roxo, magenta, rosa), um hex como #4b63ce ou auto.',
+  'cor.gray': '{v} é cinza e não tem matiz; escolha uma cor com cor.',
+  'cmd.corSet': 'cor do projeto: {name}',
+  'cmd.corAuto': 'cor do projeto automática: vem do arquivo de marca, ou do projeto',
   'cmd.lang': 'idioma: {name}',
   'cmd.langAuto': 'idioma: automático ({name})',
   'cmd.noProject': 'Projeto ainda não identificado.',
@@ -183,6 +197,8 @@ const PT = {
     '/skim-it look on|off        look base do skim-it no Desktop\n' +
     '/skim-it painel             abre ou fecha o painel de sessões na band\n' +
     '/skim-it fundo segue on|off o look segue o projeto da sessão onde você digitou por último (off: look base fixo)\n' +
+    '/skim-it fundo arte nebulosa|correntes|nenhuma  arte em braille nas bordas do fundo, na cor do projeto\n' +
+    '/skim-it cor nome|#rrggbb|auto  cor deste projeto, só sua (nenhum arquivo muda); nomes: verde-água, ciano, azul-céu, azul, índigo, violeta, roxo, magenta, rosa\n' +
     '/skim-it importar           propõe .claude/skim-it.json a partir dos arquivos do projeto; "importar aprovar" grava (já existindo, só "importar aprovar!" troca)\n' +
     '/skim-it idioma auto|pt|en  idioma do mod (auto segue o idioma do Claude Code)',
   'help.now': 'agora: tipografia {tip}; {look}; fundo {scene}; frota: {fleet}; {desk}',
@@ -246,6 +262,15 @@ const PT = {
   'card.dens.compacto': 'Uma linha por turno; um clique abre o que foi feito',
   'card.dens.equilibrado': 'Narração apagada e uma linha por grupo de ferramentas',
   'card.dens.detalhado': 'Tudo, como o app desenha',
+  'card.colorOwn': 'Escolhida por você, vale só para este projeto',
+  'card.art': 'Arte do fundo',
+  'card.artHelp': 'Pontos em braille nas bordas, na cor do projeto; mudam com o estado da sessão',
+  'arte.nebulosa': 'Nebulosa',
+  'arte.correntes': 'Correntes',
+  'arte.nenhuma': 'Nenhuma',
+  'cmd.arte': 'arte do fundo: {name}',
+  'card.colorPick': 'Escolher cor',
+  'card.colorPickHelp': 'Um clique troca a cor da faixa, do fundo e dos destaques, só para você. Qualquer outra: /skim-it cor #rrggbb',
   'card.color': 'Cor do projeto',
   'card.colorAuto': 'Sorteada pelo caminho da pasta; o projeto não tem arquivo de marca',
   'card.colorFile': 'Do arquivo .claude/skim-it.json',
@@ -372,7 +397,7 @@ const EN: Record<Key, string> = {
   'topic.tail': 'If the work is still the same, or the request is only a continuation (yes, ok, go ahead, liked it, numbers or choices), answer exactly the current topic.',
   'alt.idle': 'Frosted background in the project color',
   'alt.working': 'Frosted background with the project color stronger: working',
-  'alt.waiting': 'Frosted background with a warm glow at the top: the session is waiting for you',
+  'alt.waiting': 'Frosted background with a band of colors at the top: the session is waiting for you',
   'scene.idle': 'idle',
   'scene.working': 'working',
   'scene.waiting': 'waiting for you',
@@ -394,6 +419,20 @@ const EN: Record<Key, string> = {
   'cmd.lookOff': 'look off: the Desktop goes back to its own theme',
   'cmd.fundoOn': 'background follows on: {look}',
   'cmd.fundoOff': 'background follows off: {look}',
+  'cor.190': 'Teal',
+  'cor.210': 'Cyan',
+  'cor.230': 'Sky',
+  'cor.250': 'Blue',
+  'cor.270': 'Indigo',
+  'cor.290': 'Violet',
+  'cor.310': 'Purple',
+  'cor.330': 'Magenta',
+  'cor.350': 'Pink',
+  'cor.auto': 'Automatic',
+  'cor.unknown': 'I don\'t know the color "{v}". Use a palette name (teal, cyan, sky, blue, indigo, violet, purple, magenta, pink), a hex like #4b63ce or auto.',
+  'cor.gray': '{v} is gray and has no hue; pick a color with some color.',
+  'cmd.corSet': 'project color: {name}',
+  'cmd.corAuto': 'project color automatic: from the brand file, or from the project',
   'cmd.lang': 'language: {name}',
   'cmd.langAuto': 'language: automatic ({name})',
   'cmd.noProject': 'Project not identified yet.',
@@ -412,6 +451,8 @@ const EN: Record<Key, string> = {
     '/skim-it look on|off          skim-it base look on the Desktop\n' +
     '/skim-it panel                opens or closes the sessions panel in the band\n' +
     '/skim-it background follows on|off  the look follows the project of the session you typed in last (off: fixed base look)\n' +
+    '/skim-it background art nebula|currents|none  braille art along the background edges, in the project color\n' +
+    '/skim-it color name|#rrggbb|auto  this project\'s color, only yours (no file changes); names: teal, cyan, sky, blue, indigo, violet, purple, magenta, pink\n' +
     '/skim-it import               proposes .claude/skim-it.json from the project files; "import approve" writes it (if it exists, only "import approve!" replaces it)\n' +
     '/skim-it language auto|pt|en  mod language (auto follows the Claude Code language)',
   'help.now': 'now: typography {tip}; {look}; background {scene}; fleet: {fleet}; {desk}',
@@ -471,6 +512,15 @@ const EN: Record<Key, string> = {
   'card.dens.compacto': 'One line per turn; a click shows what was done',
   'card.dens.equilibrado': 'Dimmed narration and one line per group of tools',
   'card.dens.detalhado': 'Everything, as the app draws it',
+  'card.colorOwn': 'Chosen by you, for this project only',
+  'card.art': 'Background art',
+  'card.artHelp': 'Braille dots along the edges, in the project color; they change with the session state',
+  'arte.nebulosa': 'Nebula',
+  'arte.correntes': 'Currents',
+  'arte.nenhuma': 'None',
+  'cmd.arte': 'background art: {name}',
+  'card.colorPick': 'Pick a color',
+  'card.colorPickHelp': 'One click changes the band, the background and the highlights, for you only. Any other color: /skim-it color #rrggbb',
   'card.color': 'Project color',
   'card.colorAuto': 'Picked from the folder path; the project has no brand file',
   'card.colorFile': 'From .claude/skim-it.json',
@@ -518,6 +568,11 @@ const WORDS: Record<string, string> = {
   aprovar: 'aprovar', approve: 'aprovar',
   fundo: 'fundo', background: 'fundo',
   segue: 'segue', follows: 'segue',
+  cor: 'cor', color: 'cor',
+  arte: 'arte', art: 'arte',
+  nebulosa: 'nebulosa', nebula: 'nebulosa',
+  correntes: 'correntes', currents: 'correntes',
+  nenhuma: 'nenhuma', none: 'nenhuma',
   idioma: 'idioma', language: 'idioma',
   ajustes: 'ajustes', settings: 'ajustes',
   ajuda: 'ajuda', help: 'ajuda',
@@ -534,12 +589,13 @@ const WORDS: Record<string, string> = {
 const canon = (word: string | undefined): string | undefined => (word === undefined ? undefined : Object.hasOwn(WORDS, word) ? WORDS[word] : undefined)
 
 // Palavras que o usuário pode escrever em cada posição, em cada língua.
-const CMD_PT = 'densidade tipografia painel look importar fundo idioma ajustes ajuda demo'.split(' ')
-const CMD_EN = 'density typography panel look import background language settings help demo'.split(' ')
+const CMD_PT = 'densidade tipografia painel look importar fundo cor idioma ajustes ajuda demo'.split(' ')
+const CMD_EN = 'density typography panel look import background color language settings help demo'.split(' ')
 const VAL: Record<string, [string[], string[]]> = {
   densidade: [['compacto', 'equilibrado', 'detalhado'], ['compact', 'balanced', 'detailed']],
   onoff: [['on', 'off', 'ligado', 'desligado'], ['on', 'off']],
-  fundo: [['segue', 'ligado', 'desligado', 'on', 'off'], ['follows', 'on', 'off']],
+  fundo: [['segue', 'arte', 'ligado', 'desligado', 'on', 'off'], ['follows', 'art', 'on', 'off']],
+  arte: [['nebulosa', 'correntes', 'nenhuma'], ['nebula', 'currents', 'none']],
   importar: [['aprovar'], ['approve']],
   idioma: [['auto', 'pt', 'en'], ['auto', 'pt', 'en']],
 }
@@ -577,6 +633,8 @@ export type Cmd =
   | { cmd: 'densidade'; value: 'compacto' | 'equilibrado' | 'detalhado' }
   | { cmd: 'importar'; mode: 'propor' | 'aprovar' | 'aprovar!' }
   | { cmd: 'idioma'; value: 'auto' | 'pt' | 'en' }
+  | { cmd: 'cor'; value: string }
+  | { cmd: 'arte'; value: 'nebulosa' | 'correntes' | 'nenhuma' }
   | { cmd: 'desconhecido'; word: string; scope?: string; near?: string }
 
 const onOff = (v: string | undefined) => (v === 'on' ? true : v === 'off' ? false : undefined)
@@ -610,6 +668,11 @@ export function parseCommand(args: string, lang: Lang): Cmd {
       return value === 'compacto' || value === 'equilibrado' || value === 'detalhado' ? { cmd: 'densidade', value } : bad(w[1], 'densidade')
     case 'fundo': {
       if (w[1] === undefined) return { cmd: 'ajustes' }
+      if (value === 'arte') {
+        if (w[2] === undefined) return { cmd: 'ajustes' }
+        const a = canon(w[2])
+        return a === 'nebulosa' || a === 'correntes' || a === 'nenhuma' ? { cmd: 'arte', value: a } : bad(w[2], 'arte')
+      }
       if (value !== 'segue') return bad(w[1], 'fundo')
       if (w[2] === undefined) return { cmd: 'ajustes' }
       const on = onOff(canon(w[2]))
@@ -618,6 +681,9 @@ export function parseCommand(args: string, lang: Lang): Cmd {
     case 'importar':
       if (w[1] === undefined) return { cmd: 'importar', mode: 'propor' }
       return value === 'aprovar' ? { cmd: 'importar', mode: bang ? 'aprovar!' : 'aprovar' } : bad(w[1], 'importar')
+    case 'cor':
+      // O resto da linha é a cor: nome (também com espaço, como "verde água"), #rrggbb ou auto.
+      return w[1] === undefined ? { cmd: 'ajustes' } : { cmd: 'cor', value: w.slice(1).join(' ') }
     case 'idioma':
       if (w[1] === undefined) return { cmd: 'ajustes' }
       return value === 'auto' || value === 'pt' || value === 'en' ? { cmd: 'idioma', value } : bad(w[1], 'idioma')

@@ -7,6 +7,7 @@ import { LANG_NAME, getLang, resolveLang, setLang, tr } from './i18n'
 import type { Lang } from './i18n'
 import { aprovar, importar } from './importar'
 import { LOOK, SCENE_HUE, UNPAINTED, lookArgs } from './look'
+import { colorKey, parseColorArg } from './project'
 import type { ProjectState } from './project'
 import { configProblem, loadProject, lookFor } from './projeto'
 import { setDensity } from './work'
@@ -31,7 +32,9 @@ export async function applyLook($: any): Promise<string> {
   let kind = tr(lang, 'look.base')
   lookState.hue = SCENE_HUE
   const state = (await read($, projeto)) as ProjectState
-  if ((await $.store.get('fundoSegue')) !== false && state.root) {
+  // A cor que você escolheu para o projeto vale mesmo com "fundo segue" desligado: foi um pedido seu, e sem isso o clique no cartão não mudaria nada.
+  const hasOwn = state.root !== '' && typeof (await $.store.get(colorKey(state.root))) === 'number'
+  if (((await $.store.get('fundoSegue')) !== false || hasOwn) && state.root) {
     const made = lookFor(state)
     const bad = made.problems.find(line => line.startsWith("Desktop won't paint"))
     if (bad) kind = tr(lang, 'look.baseBad', { why: bad.slice(0, 100) })
@@ -143,6 +146,34 @@ export async function setLook($: any, isOn: boolean): Promise<string> {
 export async function setFundoSegue($: any, isOn: boolean): Promise<string> {
   await $.store.set('fundoSegue', isOn)
   return tr(getLang(), isOn ? 'cmd.fundoOn' : 'cmd.fundoOff', { look: await applyLook($) })
+}
+
+/** A arte do fundo: nebulosa, correntes ou nenhuma (só o fundo fosco). Vale para todos os projetos; a cor segue cada um. */
+export async function setArte($: any, value: 'nebulosa' | 'correntes' | 'nenhuma'): Promise<string> {
+  await $.store.set('fundoArte', value)
+  // O fundo já desenhado só muda com um redesenho.
+  $.ui.invalidate('ui.render')
+  return tr(getLang(), 'cmd.arte', { name: tr(getLang(), ('arte.' + value) as 'arte.nebulosa') })
+}
+
+/** A cor deste projeto, escolhida por você: nome da paleta, #rrggbb ou auto. Fica no store do plugin (só sua; nenhum arquivo muda) e vence o arquivo de marca. */
+export async function setCor($: any, value: string): Promise<string> {
+  const lang = getLang()
+  const root = ((await read($, projeto)) as ProjectState).root
+  if (!root) return tr(lang, 'cmd.noProject')
+  const r = parseColorArg(value, lang)
+  if ('error' in r) return r.error
+  return applyCor($, root, r.hue, r.label)
+}
+
+/** Grava a cor escolhida (hue null volta ao automático), refaz o look e redesenha. O cartão chama direto, com o matiz do botão. */
+export async function applyCor($: any, root: string, hue: number | null, label: string): Promise<string> {
+  await $.store.set(colorKey(root), hue ?? 'auto')
+  await loadProject($)
+  await applyLook($)
+  // O cartão, a band e o fundo já desenhados só mudam com um redesenho.
+  $.ui.invalidate('ui.render')
+  return tr(getLang(), hue === null ? 'cmd.corAuto' : 'cmd.corSet', { name: label })
 }
 
 /** propor = importar; aprovar = importar aprovar; aprovar! = importar aprovar! */

@@ -66,6 +66,8 @@ claude plugin disable skim-it
 claude plugin uninstall skim-it
 ```
 
+Depois de atualizar, feche o Claude Desktop por completo e abra de novo: o Desktop só carrega um mod quando inicia.
+
 Cada sessão deixa um arquivo pequeno em `~/.claude/skim-it/fleet/`; apague `~/.claude/skim-it` depois de desinstalar para não sobrar nada.
 
 ## O que muda
@@ -163,17 +165,38 @@ O painel de sessões lista todas as sessões do projeto agrupadas por estado, co
 </p>
 
 Um look calmo e de alto contraste: cinzas tingidos, texto principal a 7:1 em toda superfície, cor só onde ela significa algo.
-Cada projeto tem a sua cor, do arquivo de marca ou de um hash estável do repositório, e o look segue a sessão onde você digitou por último.
+Cada projeto tem a sua cor e o look segue a sessão onde você digitou por último.
 Vermelho, verde e âmbar nunca representam um projeto.
+
+Escolha a cor com um clique: o cartão de ajustes tem um botão para cada uma de nove cores (verde-água, ciano, azul-céu, azul, índigo, violeta, roxo, magenta, rosa), e `/skim-it cor #4b63ce` aceita qualquer outra.
+A escolha é só sua, só para aquele projeto, e fica no armazenamento do plugin: nenhum arquivo muda e não há nada para aprovar.
+Ela vale mais que o arquivo de marca e funciona mesmo com "fundo segue" desligado; `auto` devolve a cor ao [arquivo de marca](#arquivo-de-marca) ou, sem ele, a um hash estável do repositório.
+O motor de cor mantém as mesmas metas de contraste qualquer que seja a escolha, e as superfícies do look ganham um pouco do matiz do projeto.
+O painel lateral direito (Arquivos, Alterações, Conversa paralela) mantém as cores do próprio Desktop: o tema de um mod não chega nele.
 
 ### Um fundo que segue a sessão
 
 <p align="center">
-  <img alt="Três fundos lado a lado: calmo e quase cinza em repouso, a cor do projeto trabalhando, luz âmbar nas bordas esperando você" src="https://github.com/LunkiBR/skim-it/raw/media/frames/background-states.jpg" width="880">
+  <img alt="Quatro fundos: a arte Nebulosa em repouso, em tons suaves do projeto, trabalhando na cor cheia do projeto, esperando você nas cores da aurora sobre um chão ameixa, e a arte Correntes trabalhando, com filamentos em diagonal nas laterais" src="https://github.com/LunkiBR/skim-it/raw/media/frames/background-art.jpg" width="880">
 </p>
 
-Atrás do vidro fosco, o fundo diz o estado da sessão de relance: quase cinza em repouso, a cor do projeto respirando devagar enquanto trabalha, e luz âmbar nas bordas enquanto espera você.
-Ele só vai para o repouso ou para o âmbar depois de 5 segundos firmes, e fica na cor do projeto enquanto um agente em segundo plano ainda roda, então os turnos curtos entre tarefas em segundo plano não o fazem piscar.
+Atrás do vidro fosco, o fundo diz o estado da sessão de relance, legível mesmo quando a janela é pequena e os detalhes somem:
+
+| Estado | Fundo |
+|---|---|
+| Repouso | Tons suaves da cor do projeto sobre uma luz leve, nem escuro nem claro |
+| Trabalhando | A cor do projeto, cheia |
+| Esperando você | O fundo inteiro passa para as cores da aurora (violeta, magenta, rosa, coral, pêssego) sobre um chão ameixa, igual em todo projeto |
+
+Ele só vai para o repouso ou para a espera depois de 5 segundos firmes, e fica em trabalhando enquanto um agente em segundo plano ainda roda, então os turnos curtos entre tarefas em segundo plano não o fazem piscar.
+
+**Arte do fundo.** Nas bordas fica uma arte em braille, os pontos de 400 colunas de braille em cinco tons da cor do projeto, com o meio da janela vazio para o texto.
+Escolha no cartão de ajustes ou com `/skim-it fundo arte`: **Nebulosa** (nuvens subindo do rodapé e dos cantos, a padrão), **Correntes** (filamentos em diagonal nas laterais e no rodapé) ou **Nenhuma** (só cor e luz).
+No modo claro a arte fica sobre um papel tingido da cor do projeto, em vez de branco.
+
+**Parado, para poupar memória.** Nada no fundo se mexe: uma camada animada do tamanho da janela custava uns 15 MB a mais.
+Medido num Edge sem janela em 1920×1080, o fundo simples soma uns 12 MB a uma página vazia, e a arte mais uns 36 MB (Nebulosa) ou 41 MB (Correntes), por janela que mostra o fundo.
+Escolha **Nenhuma** se a memória estiver curta; a tela dividida não desenha fundo nenhum.
 
 ### Um cartão para todos os ajustes
 
@@ -182,6 +205,7 @@ Ele só vai para o repouso ou para o âmbar depois de 5 segundos firmes, e fica 
 </p>
 
 Digite `/skim-it` e todos os ajustes estão num cartão; cada um também é um [comando](#comandos).
+Desde a 0.4.3 o cartão também tem **Arte do fundo** (Nebulosa, Correntes, Nenhuma) e **Escolher cor** (nove cores e Automática); a imagem acima é de antes delas.
 
 > O filme e estas imagens redesenham o Claude Code Desktop a partir do desenho e do código do próprio mod (band, cores e fundos), numa frota de demonstração como a que o `/skim-it demo` mostra, em inglês.
 > No app o mod desenha o mesmo layout com os componentes do próprio Desktop, então raio e tipografia seguem o seu Desktop.
@@ -200,13 +224,17 @@ Os comandos aceitam palavras em português ou inglês (`densidade` ou `density`)
 | `/skim-it look on\|off` | O look do skim-it no Desktop |
 | `/skim-it fundo segue on\|off` | O look segue o projeto da sessão onde você digitou por último |
 | `/skim-it painel` | Abre ou fecha o painel de sessões |
+| `/skim-it fundo arte nebulosa\|correntes\|nenhuma` | Arte em braille nas bordas do fundo, na cor do projeto (também no cartão de ajustes) |
+| `/skim-it cor verde-água\|ciano\|azul-céu\|azul\|índigo\|violeta\|roxo\|magenta\|rosa\|#rrggbb\|auto` | A cor deste projeto, escolhida por você (também com um clique no cartão de ajustes); fica no armazenamento do plugin, então nenhum arquivo muda |
 | `/skim-it importar` | Propõe um arquivo de marca a partir das cores do projeto; `importar aprovar` grava |
 | `/skim-it idioma auto\|pt\|en` | O idioma do mod; `auto` segue o Claude Code |
 | `/skim-it demo` | Mostra uma frota de exemplo com sete sessões, para prints e gravações |
 
 ## Arquivo de marca
 
-Coloque `.claude/skim-it.json` na raiz de um repositório para dar uma cor a ele:
+O jeito mais rápido de escolher uma cor é o cartão de ajustes (`/skim-it`): um botão por cor, e a janela inteira muda na hora. A cor que você escolhe vale mais que o arquivo de marca abaixo, e `auto` devolve a escolha a ele.
+
+Para dar a um repositório uma cor que todos compartilham, coloque `.claude/skim-it.json` na raiz dele:
 
 ```json
 {

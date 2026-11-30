@@ -5,10 +5,12 @@ import type { EngineInterface, Register } from 'claude-code'
 // Sem extensão, como o session-hue (que carrega assim); os scripts de checagem importam com .ts.
 import { memo } from './cache'
 import { SCENE_ID } from './look'
-import { applyLook, loadLang, lookNoteText, lookState, registerCommand, runImportar, setFundoSegue, setIdioma, setLook, setTipografia, alternarPainel, setDensidade } from './ajustes'
+import { applyLook, loadLang, lookNoteText, lookState, registerCommand, runImportar, setArte, setCor, setFundoSegue, setIdioma, setLook, setTipografia, alternarPainel, setDensidade } from './ajustes'
 import { openCard, registerCard } from './card'
 import { cnt, getLang, parseCommand, tr, unknownText } from './i18n'
 import { ambientScene } from './ambient'
+import { parseArte } from './braille'
+import type { Arte } from './braille'
 import type { SceneState } from './ambient'
 import type { PeerFile } from './fleetcore'
 import { registerWork, loadDensity, editedNow, workStep, workToolDone, workTurnComplete, workTurnStart } from './work'
@@ -63,9 +65,10 @@ function settleIdle($: EngineInterface) {
   })
 }
 
-function sceneFor(state: SceneState): string {
-  const key = state + '|' + Math.round(lookState.hue)
-  return memo(sceneCache, key, () => ambientScene({ hue: lookState.hue, state }), 40)
+// Até 6 cenas guardadas (3 estados de um ou dois projetos): com a arte cada uma tem uns 100 KB, e a RAM é o gargalo.
+function sceneFor(state: SceneState, arte: Arte | null): string {
+  const key = state + '|' + Math.round(lookState.hue) + '|' + (arte ?? '')
+  return memo(sceneCache, key, () => ambientScene({ hue: lookState.hue, state, arte }), 6)
 }
 
 // Um pedido de permissão aberto foi resolvido (aprovado, ou negado: negado nunca dispara tool.call).
@@ -138,7 +141,8 @@ export const register: Register = on => {
     if (props.plugin !== 'skim-it' || name !== SCENE_ID || (e.surface !== 'desktop' && e.surface !== 'mobile')) return next(e)
     const { Svg } = $.ui.resolve(e)
     const alt = tr(getLang(), ('alt.' + sceneState) as 'alt.idle')
-    return <Svg isInteractive alt={alt} source={sceneFor(sceneState)} />
+    const arte = parseArte(await $.store.get('fundoArte'))
+    return <Svg isInteractive alt={alt} source={sceneFor(sceneState, arte)} />
   })
 
   // Turno da conversa principal: trabalhando enquanto roda, repouso no fim. O atom `turnoVivo` é ligado
@@ -281,6 +285,10 @@ export const register: Register = on => {
         return { text: await setLook($, c.on) }
       case 'fundo':
         return { text: await setFundoSegue($, c.on) }
+      case 'cor':
+        return { text: await setCor($, c.value) }
+      case 'arte':
+        return { text: await setArte($, c.value) }
       case 'importar':
         return { text: await runImportar($, c.mode) }
       case 'idioma':

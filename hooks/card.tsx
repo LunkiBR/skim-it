@@ -7,11 +7,13 @@ import { atom, read, update } from 'claude-code'
 
 import { blockPiece, rulePiece } from './desenho'
 import { draw } from './desenhar'
-import { alternarPainel, autoLang, runImportar, setDensidade, setFundoSegue, setIdioma, setLook, setTipografia, storedLang } from './ajustes'
+import { alternarPainel, applyCor, autoLang, runImportar, setArte, setDensidade, setFundoSegue, setIdioma, setLook, setTipografia, storedLang } from './ajustes'
 import { myId } from './fleet'
 import type { PeerFile } from './fleetcore'
 import { LANG_NAME, getLang, tr } from './i18n'
 import { SCENE_HUE } from './look'
+import { COLOR_CHOICES, colorKey } from './project'
+import { parseArte } from './braille'
 import type { ProjectState } from './project'
 import { getDensity } from './work'
 import { DENSITIES } from './worklog'
@@ -109,10 +111,14 @@ async function cardView($: any, e: any) {
   const ruleW = Math.max(40, px - 2 * 16 - 2) // a janela menos o padding do cartão e as bordas
   const lookOn = (await $.store.get('look')) !== false
   const follows = (await $.store.get('fundoSegue')) !== false
+  const arte = parseArte(await $.store.get('fundoArte')) ?? 'nenhuma'
   const typoOn = (await read($, tipografia)) === true
   const density = await getDensity($)
   const panelOpen = (await read($, painel)) === true
   const proj = (await read($, projeto)) as ProjectState
+  // A cor que você escolheu para este projeto (nada ou 'auto': a do arquivo de marca ou do projeto).
+  const ownRaw = proj.root ? await $.store.get(colorKey(proj.root)) : undefined
+  const own = typeof ownRaw === 'number' ? Math.round(ownRaw) : undefined
   const me = ((await read($, peers)) as PeerFile[]).find(p => p.id === myId())
   const name = me?.label || (proj.root.split('/').filter(Boolean).pop() ?? '') || tr(lang, 'label.session')
   const note = ((await read($, cartao)) as CartaoState).note
@@ -141,6 +147,8 @@ async function cardView($: any, e: any) {
       {sec('s-look', tr(lang, 'card.secLook'), [
         row('r-look', tr(lang, 'card.look'), tr(lang, 'card.lookHelp'), seg([['look-on', tr(lang, 'card.on'), lookOn], ['look-off', tr(lang, 'card.off'), !lookOn]])),
         row('r-fundo', tr(lang, 'card.follow'), tr(lang, 'card.followHelp'), seg([['fundo-on', tr(lang, 'card.yes'), follows], ['fundo-off', tr(lang, 'card.no'), !follows]])),
+        row('r-arte', tr(lang, 'card.art'), tr(lang, 'card.artHelp'),
+          seg((['nebulosa', 'correntes', 'nenhuma'] as const).map(a => ['arte-' + a, tr(lang, ('arte.' + a) as 'arte.nebulosa'), arte === a] as [string, string, boolean]))),
         row('r-tip', tr(lang, 'card.typo'), tr(lang, 'card.typoHelp'), seg([['tip-on', tr(lang, 'card.typoOn'), typoOn], ['tip-off', tr(lang, 'card.typoOff'), !typoOn]])),
       ])}
 
@@ -151,8 +159,30 @@ async function cardView($: any, e: any) {
       ])}
 
       {sec('s-proj', tr(lang, 'card.secProject'), [
-        row('r-cor', tr(lang, 'card.color'), tr(lang, proj.hasConfig ? 'card.colorFile' : 'card.colorAuto'),
+        row('r-cor', tr(lang, 'card.color'), tr(lang, own !== undefined ? 'card.colorOwn' : proj.hasConfig ? 'card.colorFile' : 'card.colorAuto'),
           <Box key="chip">{draw(el, blockPiece(name, proj.hue, 180), name)}</Box>),
+        // Um botão por cor, com o nome (o Desktop só desenha o texto do botão, então o nome é o que se lê e se ouve); a escolhida
+        // é o botão cheio. A janela em volta muda na hora, que é a amostra. Qualquer outra cor: /skim-it cor #rrggbb.
+        <Box key="r-cores" flexDirection="column" rowGap="xs" paddingX="sm" paddingY="xs">
+          <Box flexDirection="column">
+            <Text weight="medium">{tr(lang, 'card.colorPick')}</Text>
+            <Text size="footnote" dimColor>
+              {tr(lang, 'card.colorPickHelp')}
+            </Text>
+          </Box>
+          <Box flexDirection="row" flexWrap="wrap" gap="xs">
+            {/* Nunca chame a variável de h: o JSX compilado chama h(...) e ela o esconde ("h is not a function"). */}
+            {[...COLOR_CHOICES, 'auto' as const].map(choice => {
+              const on = choice === 'auto' ? own === undefined : own === choice
+              const label = tr(lang, ('cor.' + choice) as 'cor.190')
+              return on ? (
+                <Button key={K + 'cor-' + choice} label={label} variant="primary" onPress={() => {}} />
+              ) : (
+                <Button key={K + 'cor-' + choice} label={label} variant="secondary" onPress={() => {}} />
+              )
+            })}
+          </Box>
+        </Box>,
         row('r-marca', tr(lang, 'card.brand'), tr(lang, 'card.brandHelp'), [
           <Button key={K + 'cor-propor'} label={tr(lang, 'card.propose')} variant="secondary" onPress={() => {}} />,
           <Button key={K + 'cor-aprovar'} label={tr(lang, 'card.approve')} variant="secondary" onPress={() => {}} />,
@@ -217,10 +247,12 @@ export async function cardPress($: any, e: any): Promise<boolean> {
   const key = String(e.element)
   if (!key.startsWith(K)) return false
   const what = key.slice(K.length)
+  const proj0 = (await read($, projeto)) as ProjectState
   try {
     if (what === 'fechar') await update($, cartao, (was: CartaoState) => ({ ...was, inBand: false, away: true }))
     else if (what === 'look-on' || what === 'look-off') await setLook($, what === 'look-on')
     else if (what === 'fundo-on' || what === 'fundo-off') await setFundoSegue($, what === 'fundo-on')
+    else if (what === 'arte-nebulosa' || what === 'arte-correntes' || what === 'arte-nenhuma') await setArte($, what.slice(5) as 'nebulosa' | 'correntes' | 'nenhuma')
     else if (what === 'tip-on' || what === 'tip-off') await setTipografia($, what === 'tip-on')
     else if (what.startsWith('dens-') && (DENSITIES as readonly string[]).includes(what.slice(5))) await setDensidade($, what.slice(5) as Density)
     else if (what === 'painel' || what === 'painel-on' || what === 'painel-off') {
@@ -230,6 +262,10 @@ export async function cardPress($: any, e: any): Promise<boolean> {
     }
     else if (what === 'cor-propor' || what === 'cor-aprovar' || what === 'cor-substituir') {
       const text = await runImportar($, what === 'cor-propor' ? 'propor' : what === 'cor-aprovar' ? 'aprovar' : 'aprovar!')
+      await update($, cartao, (was: CartaoState) => ({ ...was, note: text }))
+    } else if (/^cor-(auto|\d+)$/.test(what) && proj0.root) {
+      const arg = what.slice(4)
+      const text = await applyCor($, proj0.root, arg === 'auto' ? null : Number(arg), tr(getLang(), ('cor.' + arg) as 'cor.190'))
       await update($, cartao, (was: CartaoState) => ({ ...was, note: text }))
     } else if (what === 'lang-auto' || what === 'lang-pt' || what === 'lang-en') await setIdioma($, what.slice(5) as 'auto' | 'pt' | 'en')
   } catch (error) {

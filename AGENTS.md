@@ -40,7 +40,7 @@ Read `docs/ENGINE-NOTES.md` before writing hook code: literal atom references, a
 The look is global: never put session identity in the look; it lives in what the mod draws.
 A drawing hook never returns nothing (use an empty `Box`) and passes `next(e)` when `isExpanded`.
 A turn's failure never disappears from the work line.
-Amber is only for "needs you"; red, green and amber never stand for a project.
+Amber is only for "needs you" in the band; the background says it with the aurora (`ambient.ts`). Red, green and amber never stand for a project.
 Every string goes in both tables of `hooks/i18n.ts`.
 `hooks/make-colors.js` and `.d.ts` come from the plugin kit: copy them again when the engine build changes, never edit them.
 No agent co-author in commits.

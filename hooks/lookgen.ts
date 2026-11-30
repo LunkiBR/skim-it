@@ -20,13 +20,24 @@ function status(nominal: number, accent: number): number {
   return mod(nominal + (d < 0 ? -1 : 1) * Math.min(22, 35 - Math.abs(d)))
 }
 
-/** Intensidade só mexe no croma do acento: as superfícies e o texto são os mesmos neutros em todo projeto. */
+/**
+ * As superfícies com um pouco do matiz do projeto (pedido de 2026-11-30: o painel da direita, opaco, ficava cinza
+ * enquanto a barra da esquerda, de vidro, mostrava o fundo). A mesma luminosidade dos neutros, então o contraste do texto
+ * quase não muda; o motor confere a meta 'more' do mesmo jeito.
+ */
+export function tintAnchors<T extends Record<string, string>>(anchors: T, hue: number, chroma: number): T {
+  const out = { ...anchors }
+  for (const k of Object.keys(out) as (keyof T)[]) if (String(k).startsWith('surface-')) out[k] = oklchFit(hexToOklch(out[k] as string).L, chroma, hue) as T[keyof T]
+  return out
+}
+
+/** Intensidade só mexe no croma do acento; superfícies tingidas de leve pelo matiz do projeto, texto neutro. */
 export function projectLook(hue: number, o: LookOpts = {}) {
   const vib = o.intensidade === 'vibrante'
   const accentHue = o.accentHex ? hexToOklch(o.accentHex).H : hue
   const accent = o.accentHex ?? oklchFit(0.62, vib ? 0.19 : 0.15, hue)
-  const light = themeAnchors(false)
-  const dark = themeAnchors(true)
+  const light = tintAnchors(themeAnchors(false), hue, 0.014)
+  const dark = tintAnchors(themeAnchors(true), hue, 0.024)
   const roles = {
     accent,
     danger: oklchFit(0.58, 0.17, status(27, accentHue)),

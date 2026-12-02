@@ -24,6 +24,7 @@ import { loadGitDetail } from './gitlive'
 import { cnt, getLang, tr } from './i18n'
 import { sessionToneHex } from './project'
 import type { ProjectState } from './project'
+import { sessionTint } from './v4'
 import { returnLine, showReturn } from './retorno'
 import type { Volta } from './retorno'
 import { voltaDismiss } from './volta'
@@ -146,9 +147,12 @@ export function registerBand(on: any) {
     const statusLabel = statusWord(myStatus, lang)
     const solo = tone.total <= 1
     const minimal = tier === 'minimal'
-    const tint = oklchFit(0.62, 0.12, hue)
+    // A faixa leva a cor da sessão (o matiz do número), não a do projeto: com várias abertas cada janela se
+    // distingue de relance. O bloco do projeto continua na cor do projeto. Sozinha, a tinta é a do projeto.
+    const own = solo ? undefined : sessionTint(tone.index)
+    const tint = own ?? oklchFit(0.62, 0.12, hue)
     const head = (
-      <Box flexDirection="row" alignItems="center" columnGap="sm" borderStyle="round" borderColor={tint + '66'} backgroundColor={tint + '1f'} padding="xs">
+      <Box flexDirection="row" alignItems="center" columnGap="sm" borderStyle="round" borderColor={tint + (own ? '88' : '66')} backgroundColor={tint + (own ? '33' : '1f')} padding="xs">
         {draw(el, blockPiece(label, hue, minimal ? 140 : 220), label)}
         {solo ? null : (
           <Box flexDirection="row" alignItems="center" columnGap="xs" flexShrink={0}>
@@ -371,8 +375,9 @@ export function registerBand(on: any) {
     // Linha do painel: número, título, coluna de estado (220 px), tempo (52 px) e ação (84 px).
     const sessionRow = (r: Row) => {
       const isMe = r.peer.id === id
+      const rowTint = sessionTint(numOf(r.peer.id))
       return (
-        <Box key={'row-' + r.peer.id} flexDirection="row" alignItems="center" columnGap="md">
+        <Box key={'row-' + r.peer.id} flexDirection="row" alignItems="center" columnGap="md" borderStyle="round" borderColor={rowTint ? rowTint + '55' : 'subtle'} backgroundColor={rowTint ? rowTint + '26' : undefined} paddingX="sm">
           {draw(el, numberPiece(numOf(r.peer.id), hue), tr(lang, 'band.sessionN', { n: numOf(r.peer.id) + 1 }))}
           <Box flexGrow={1} flexShrink={1}>
             <Text wrap="truncate">{titleOf(r.peer, info.titles)}</Text>

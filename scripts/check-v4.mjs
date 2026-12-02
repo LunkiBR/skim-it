@@ -8,7 +8,7 @@ import { ARTES, parseArte } from '../hooks/braille.ts'
 import { readFileSync } from 'node:fs'
 import { arquivoArte } from './gen-arte.mjs'
 import { textWidth } from '../hooks/measure.ts'
-import { tokens, numeral, contrast, inkFor, svg, icon, themeAnchors, PRIMARY_NEUTRAL } from '../hooks/v4.ts'
+import { tokens, numeral, contrast, inkFor, svg, icon, themeAnchors, sessionTint, PRIMARY_NEUTRAL } from '../hooks/v4.ts'
 
 const cases = []
 const test = (name, fn) => cases.push([name, fn])
@@ -164,8 +164,8 @@ test('arte em braille: as duas formas, a cor segue o projeto, a espera muda o fu
   for (const arte of ARTES) {
     const [idle, working, waiting] = ['idle', 'working', 'waiting'].map(state => ambientScene({ hue: 250, state, arte }))
     for (const [name, svg] of Object.entries({ idle, working, waiting })) {
-      // Cada cena carregada fica perto de 100 KB; um teto de 150 mil caracteres segura a memória do mod e do Desktop.
-      assert.ok(svg.length < 150_000, `${arte} ${name}: ${svg.length}`)
+      // O motor recusa um Svg com mais de 131072 caracteres: passar disso apaga o fundo inteiro.
+      assert.ok(svg.length < 131_072, `${arte} ${name}: ${svg.length}`)
       assert.ok(!/animation|@keyframes/.test(svg), `${arte} ${name}: o fundo é parado (animação gasta RAM)`)
     }
     assert.equal(ambientScene({ hue: 250, state: 'working', arte }), working, 'determinística')
@@ -181,6 +181,16 @@ test('arte em braille: as duas formas, a cor segue o projeto, a espera muda o fu
   assert.notEqual(body(ambientScene({ hue: 250, state: 'working', arte: 'nebulosa' })), body(ambientScene({ hue: 250, state: 'working', arte: 'correntes' })))
   assert.ok(!ambientScene({ hue: 250, state: 'working', arte: null }).includes('class="bf"'), 'nenhuma: só o fosco')
   for (const state of ['idle', 'working', 'waiting']) assert.ok(!/animation|@keyframes/.test(ambientScene({ hue: 250, state })), `fosco ${state}: parado`)
+})
+
+test('cor por sessão: cada uma das nove tem a sua tinta, a décima não, e o chip da frota a leva', () => {
+  const tints = Array.from({ length: 9 }, (_, i) => sessionTint(i))
+  assert.ok(tints.every(t => /^#[0-9a-f]{6}$/.test(t)))
+  assert.equal(new Set(tints).size, 9, 'nove tintas diferentes')
+  assert.equal(sessionTint(9), undefined)
+  const chip = { idx: 1, status: 'rodando', title: 'x', detail: 'd', titled: 0 }
+  assert.ok(fleetPiece([chip], 0, 250, 'Sessão').source.includes('fill="' + tints[1] + '"'), 'o chip da sessão 2 leva a tinta dela')
+  assert.ok(!fleetPiece([{ ...chip, idx: 9 }], 0, 250, 'Sessão').source.includes('fill-opacity'), 'sem matiz próprio, sem tinta')
 })
 
 let failed = 0

@@ -4,7 +4,7 @@
 // hooks/v4.ts (duas paletas no próprio SVG). Medidas do Figma da band v4; testado em scripts/check-v4.mjs.
 import type { Status } from './fleetcore'
 import { fitText, textWidth } from './measure'
-import { esc, icon, svg, txt } from './v4'
+import { esc, icon, sessionTint, svg, txt } from './v4'
 import type { IconKind } from './v4'
 
 export type Tier = 'wide' | 'medium' | 'narrow' | 'minimal'
@@ -231,11 +231,13 @@ export function planFleet(items: FleetItem[], px: number, tier: 'wide' | 'medium
   return { chips, plus: items.length - chips.length }
 }
 
-function chipBody(x: number, w: number, waiting: boolean, inner: string, tip: string): string {
+// `tint` (#rrggbb da sessão) pinta o chip por cima do fundo, translúcido, igual nos dois modos.
+function chipBody(x: number, w: number, waiting: boolean, inner: string, tip: string, tint?: string): string {
   const rect = waiting
     ? `<rect x=".5" y=".5" width="${w - 1}" height="27" rx="5.5" class="bg f-s3 s-a6"/>`
     : `<rect width="${w}" height="28" rx="6" class="bg f-s3"/>`
-  return `<g class="hv" transform="translate(${x} 0)"><title>${esc(tip)}</title>${rect}${inner}</g>`
+  const wash = tint ? `<rect width="${w}" height="28" rx="6" fill="${tint}" fill-opacity=".22"/>` : ''
+  return `<g class="hv" transform="translate(${x} 0)"><title>${esc(tip)}</title>${rect}${wash}${inner}</g>`
 }
 
 /** A frota em um só SVG (chips e "+N"); o título de cada chip carrega o detalhe para o tooltip. Peça interativa. */
@@ -249,7 +251,7 @@ export function fleetPiece(chips: Chip[], plus: number, hue: number, sessionWord
       txt(14, 14, String(c.idx + 1), 12, 700, numClass(c.idx), ' text-anchor="middle"') +
       icon(statusIcon(c.status, c.waitingWhat), 30, 7) +
       (t ? txt(50, 14, t, 12, 500, 'f-strong') : '')
-    body += chipBody(x, w, c.status === 'precisa', inner, `${sessionWord} ${c.idx + 1} · ${c.title} · ${c.detail}`)
+    body += chipBody(x, w, c.status === 'precisa', inner, `${sessionWord} ${c.idx + 1} · ${c.title} · ${c.detail}`, sessionTint(c.idx))
     x += w + 8
   }
   if (plus > 0) {

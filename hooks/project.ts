@@ -1,5 +1,6 @@
 // Lógica pura da cor por projeto (v0.4): configuração, matiz, áreas e tom por sessão. Sem fs, sem `$`.
 import { oklchFit } from './color'
+import { sessionTint } from './v4'
 import type { Intensidade, ProjectState } from '../types'
 import { tr } from './i18n'
 import type { Lang } from './i18n'
@@ -152,7 +153,11 @@ export function sessionTone(index: number, total: number): { L: number; C: numbe
   return { L: n === 1 ? 0.7 : 0.5 + (0.38 * i) / (n - 1), C: 0.14 }
 }
 
+// Várias sessões vivas: o tom é o matiz do número de cada uma, para a barra das mensagens e o ponto do celular
+// baterem com a faixa e o painel (pedido de 2026-12-02: cor diferente por sessão, escaneável). Sozinha, a cor do projeto.
 export const sessionToneHex = (hue: number, index: number, total: number) => {
+  const own = total > 1 ? sessionTint(index) : undefined
+  if (own) return own
   const t = sessionTone(index, total)
   return oklchFit(t.L, t.C, hue)
 }

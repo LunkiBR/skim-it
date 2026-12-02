@@ -16,7 +16,10 @@ function engine(on: any, agents: { id: string; status: string }[] = []) {
 
 async function scene($: any) {
   const ui = await $.ui.mount({ plugin: 'skim-it', surface: 'desktop', component: 'Backdrop', requestId: 'fundo', props: { plugin: 'skim-it', scene: 'skim-it-fosco' } })
-  const alt = String((await ui.find({ type: 'Svg' }))?.props.alt)
+  const svg = await ui.find({ type: 'Svg' })
+  // Issue #1: como quadro interativo, a cena recarregava a cada troca de estado e o fundo piscava vazio.
+  expect(svg?.props.isInteractive).toBeUndefined()
+  const alt = String(svg?.props.alt)
   await ui.unmount()
   return alt
 }
@@ -64,4 +67,35 @@ test('o pedido de permissão só acende o amarelo depois de 5 s aberto', async (
   expect(await scene($)).toMatch(ALT.working)
   await clock.advance(1000)
   expect(await scene($)).toMatch(ALT.waiting)
+})
+
+// O registro do engine decide a espera: o classificador demorando mais de 5 s não acende o amarelo,
+// e só um prompt esperando você (waiting) o faz (pedido de 2026-12-02).
+test('com session.state, só o prompt esperando você acende o amarelo, não a demora do classificador', async ($, on) => {
+  const clock = engine(on)
+  on('tool.check', () => ({ decision: 'ask' }))
+  on('session.state', (_: unknown, e: any) => ({ status: e.status }))
+  await $.session.state({ status: 'busy' })
+  await start($, 't1')
+  await $.tool.check({ tool: 'Bash', input: { command: 'ls' } })
+  await clock.advance(20_000)
+  expect(await scene($)).toMatch(ALT.working)
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+  expect(await scene($)).toMatch(ALT.waiting)
+  await $.session.state({ status: 'busy' })
+  expect(await scene($)).toMatch(ALT.working)
+})
+
+// Visto em 2026-12-02: o classificador aprova na hora, mas o comando longo segue rodando; o tool.run (depois
+// do tool.check) responde o pedido, e o amarelo não acende aos 5 s.
+test('sem session.state, o pedido aprovado que vira comando longo não acende o amarelo', async ($, on) => {
+  const clock = engine(on)
+  on('tool.check', () => ({ decision: 'ask' }))
+  on('tool.run', () => ({ result: '' }))
+  await start($, 't1')
+  await $.tool.check({ tool: 'Bash', input: { command: 'npm run typecheck' } })
+  await clock.advance(1000)
+  await $.tool.run({ tool: 'Bash', command: 'npm run typecheck', tool_use_id: 'u1' })
+  await clock.advance(20_000)
+  expect(await scene($)).toMatch(ALT.working)
 })

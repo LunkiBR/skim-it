@@ -59,6 +59,11 @@ The engine reads the source before running it and refuses the **whole module** w
 - Two theme mods on the same project (for example `/custom-theme`) overwrite each other on every message.
 - The right side pane (Files, Changes, Side chat) does not take the mod's theme on Desktop (seen 2026-11-30): with a project look whose surfaces were tinted, the window's title bar turned the tinted gray-850 (#0f1e25) while the pane stayed #272822, a color the theme does not hold at all. The context panel there is glass and shows the backdrop.
 
+## Who needs you
+
+- `tool.check` answering `ask` does not mean a person is asked: in auto mode the classifier decides next, and it can take longer than 5 s. A timer on it showed "approve Bash" on sessions that were working alone (seen 2026-12-02).
+- `session.state` (engine 2.1.334) is the engine's record: `waiting` with `waitingFor` ('permission prompt', 'input needed', 'dialog open', 'sandbox request'...) only while a prompt waits on the person. It is raised on change only, so a session that has not run yet has sent none.
+
 ## Desktop tools
 
 - There is no API to list other sessions. Shared files plus the Desktop's `ccd_session_mgmt` tools through `$.mcp.call` cover it.

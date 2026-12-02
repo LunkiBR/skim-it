@@ -47,6 +47,15 @@ export function numeral(index: number, dark: boolean): string {
   return oklchFit(dark ? 0.85 : 0.46, dark ? 0.1 : 0.12, NUMERAL_HUES[Math.max(0, index)] as number)
 }
 
+/**
+ * Tinta da sessão `index` para fundos translúcidos (#rrggbb, junte o alfa): o mesmo matiz do número, uma só cor
+ * que vale no claro e no escuro. Da décima sessão em diante não há matiz próprio (undefined).
+ */
+export function sessionTint(index: number): string | undefined {
+  const h = NUMERAL_HUES[index]
+  return h === undefined ? undefined : oklchFit(0.62, 0.13, h)
+}
+
 /** Todos os tokens do modo, a partir do matiz do projeto. */
 export function tokens(hue: number, dark: boolean): Tokens {
   const n = (L: number) => oklchFit(L, dark ? 0.006 : 0.004, NEUTRAL_HUE)

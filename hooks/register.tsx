@@ -37,6 +37,8 @@ const turnoVivo = atom({ plugin: 'skim-it', key: 'turnoVivo' } as const, false)
 let sceneState: SceneState = 'idle'
 let askPendingAt = 0
 let askTool = ''
+let stateSeen = false
+let stateWaiting = false
 let isGitTicking = false
 // Repouso e amarelo só depois de 5 s firmes (pedido de 2026-11-17): o turno curto que a notificação de uma
 // tarefa em segundo plano abre e o classificador do modo automático decidindo não piscam a tela. Só o
@@ -142,7 +144,9 @@ export const register: Register = on => {
     const { Svg } = $.ui.resolve(e)
     const alt = tr(getLang(), ('alt.' + sceneState) as 'alt.idle')
     const arte = parseArte(await $.store.get('fundoArte'))
-    return <Svg isInteractive alt={alt} source={sceneFor(sceneState, arte)} />
+    // Imagem, não quadro interativo (issue #1): o quadro recarregava a cena inteira a cada troca de estado e mostrava o
+    // fundo vazio por 1 a 2 s; uma imagem fica na tela até a nova estar pronta, e o fundo é parado, sem nada a animar.
+    return <Svg alt={alt} source={sceneFor(sceneState, arte)} />
   })
 
   // Turno da conversa principal: trabalhando enquanto roda, repouso no fim. O atom `turnoVivo` é ligado
@@ -185,14 +189,37 @@ export const register: Register = on => {
     return r
   })
 
-  // Pedido de permissão: só conta como espera se continuar aberto depois de alguns segundos (no
-  // modo automático quem decide é o classificador, sem você).
+  // O registro do próprio engine: `waiting` só enquanto um prompt espera a pessoa (permissão, pergunta, diálogo).
+  // O classificador do modo automático decidindo não é espera, e era o que o palpite do tool.check confundia
+  // (pedido de 2026-12-02: "aprovar Bash" em sessões que trabalhavam sozinhas). Vale a partir do primeiro aviso.
+  on('session.state', async ($, e, next) => {
+    stateSeen = true
+    if (e.status === 'waiting') {
+      stateWaiting = true
+      setScene($, 'waiting')
+      const w = e.waitingFor
+      fleetWaiting($, w === 'permission prompt' ? (('aprovar ' + (askTool || 'ferramenta')) as `aprovar ${string}`) : w === 'sandbox request' ? 'aprovar sandbox' : 'responder pergunta')
+    } else if (stateWaiting) {
+      stateWaiting = false
+      // Fim de turno e interrupção já cuidam do repouso (turn.complete); aqui só o "respondi e segue".
+      if (e.status === 'busy') {
+        setScene($, 'working')
+        fleetResume($)
+      } else settleIdle($)
+    }
+    return next(e)
+  })
+
+  // Reserva, só até o primeiro session.state: pedido de permissão só conta como espera se continuar aberto
+  // depois de alguns segundos (no modo automático quem decide é o classificador, sem você).
   on('tool.check', async ($, e, next) => {
     const verdict = await next(e)
-    if (e.agentId !== undefined) return verdict
-    if ((verdict as { decision?: string } | undefined)?.decision === 'ask') {
+    const asks = (verdict as { decision?: string } | undefined)?.decision === 'ask'
+    // Só o nome da ferramenta, para o texto "aprovar Bash"; quem decide que a espera é real é o session.state.
+    if (asks) askTool = String(e.tool ?? 'ferramenta')
+    if (e.agentId !== undefined || stateSeen) return verdict
+    if (asks) {
       const at = (askPendingAt = await $.clock.now())
-      askTool = String(e.tool ?? 'ferramenta')
       $.clock.after(QUIET_MS, () => {
         if (askPendingAt !== at) return
         // Só espera se o turno ainda roda (turn.complete já zerou o pedido, mas a tela não mente).
@@ -207,6 +234,14 @@ export const register: Register = on => {
       resumeAsk($)
     }
     return verdict
+  })
+
+  // A ordem é tool.call, tool.check e só então tool.run: o pedido aberto no tool.check só é respondido aqui. Limpar
+  // no tool.call (antes da checagem) deixava um comando longo aprovado pelo classificador acender o amarelo aos 5 s
+  // (visto em 2026-12-02, no typecheck desta própria sessão).
+  on('tool.run', async ($, e, next) => {
+    if (e.agentId === undefined) resumeAsk($)
+    return next(e)
   })
 
   // A ferramenta começou a rodar: um pedido de permissão aberto foi respondido. A pergunta de

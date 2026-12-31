@@ -41,10 +41,10 @@ test('as tabelas usam as mesmas {variáveis} e não têm travessão', () => {
 
 test('tr troca {var}; cnt escolhe singular e plural', () => {
   assert.equal(tr('en', 'work.worked', { time: '5s' }), 'Worked 5s')
-  assert.equal(tr('pt', 'band.waiting', { n: 2 }), '2 esperando')
+  assert.equal(tr('pt', 'news.more', { n: 2 }), '+2 mais antigas')
   assert.equal(cnt('en', 1, 'step'), '1 step')
   assert.equal(cnt('en', 2, 'step'), '2 steps')
-  assert.equal(cnt('pt', 1, 'turn'), '1 turno')
+  assert.equal(cnt('pt', 1, 'file'), '1 arquivo')
 })
 
 test('nearest: a palavra de comando mais perto nas duas línguas', () => {
@@ -53,7 +53,6 @@ test('nearest: a palavra de comando mais perto nas duas línguas', () => {
   assert.equal(nearest('densiy', commandWords('en')), 'density')
   assert.equal(nearest('typografy', commandWords('pt')), 'typography')
   assert.equal(nearest('tipografa', commandWords('en')), 'tipografia')
-  assert.equal(nearest('painal', commandWords('pt')), 'painel')
   assert.equal(nearest('imporar', commandWords('pt')), 'importar')
   assert.equal(nearest('xyzxyzxyz', commandWords('pt')), undefined)
 })
@@ -68,8 +67,6 @@ test('parseCommand: comandos nas duas línguas', () => {
   assert.deepEqual(parseCommand('look desligado', 'pt'), { cmd: 'look', on: false })
   assert.deepEqual(parseCommand('densidade detalhado', 'pt'), { cmd: 'densidade', value: 'detalhado' })
   assert.deepEqual(parseCommand('density balanced', 'en'), { cmd: 'densidade', value: 'equilibrado' })
-  assert.deepEqual(parseCommand('painel', 'pt'), { cmd: 'painel' })
-  assert.deepEqual(parseCommand('panel', 'en'), { cmd: 'painel' })
   assert.deepEqual(parseCommand('fundo segue off', 'pt'), { cmd: 'fundo', on: false })
   assert.deepEqual(parseCommand('background follows on', 'en'), { cmd: 'fundo', on: true })
   assert.deepEqual(parseCommand('fundo arte correntes', 'pt'), { cmd: 'arte', value: 'correntes' })

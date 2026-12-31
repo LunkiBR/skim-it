@@ -1,6 +1,6 @@
 # Design system
 
-The band, the panels and the settings card share one system, kept in `hooks/v4.ts` and tested by `scripts/check-v4.mjs`.
+The band, the work line and the settings card share one system, kept in `hooks/v4.ts` and tested by `scripts/check-v4.mjs`.
 All colors are written in OKLCH (lightness, chroma, hue), so equal lightness looks equally light across hues.
 The design file it came from has the same tokens as variables with light and dark modes.
 
@@ -8,8 +8,8 @@ The design file it came from has the same tokens as variables with light and dar
 
 1. **The layout is the same in every project; only the color changes.**
 2. **Color only where it means something.** Neutrals carry the interface; the project color marks identity; amber marks attention. Nothing else is colored.
-3. **Shape before color.** Every state has its own icon and a word, so the band reads in grayscale and for color-blind users.
-4. **Do not compete for attention you have not earned.** A session that needs you gets an amber line; a running session gets a quiet ring.
+3. **Words before color.** The headline and the project's name say it; the color only makes it quicker to find.
+4. **Do not compete for attention you have not earned.** The band speaks only when there is news.
 5. **Contrast is a test, not a taste.** Primary text is at least 7:1 on every surface, muted text 4.5:1, interface marks 3:1.
 
 ## Neutrals
@@ -48,7 +48,8 @@ Without a brand file the hue comes from a stable hash of the repository into a p
 
 ## Attention
 
-Amber is the only attention color, used for the icon, the border and the text of what needs you, never as a large fill (a dark amber fill reads as brown).
+Amber is the only attention color, used for a word or a mark, never as a large fill (a dark amber fill reads as brown).
+In the open list of the band, "answer" is amber and "failed" is red.
 
 | Step | Dark (L, C, H) | Light (L, C, H) |
 |---|---|---|
@@ -56,29 +57,21 @@ Amber is the only attention color, used for the icon, the border and the text of
 | 9 (icon) | .84, .16, 82 | .64, .155, 58 |
 | 11 (text) | .87, .13, 86 | .50, .13, 60 |
 
-The alert's title stays in strong text; amber is for the mark, not the words.
-The alert's button is a neutral secondary button, never the project color.
 
-## Session numerals
+## Band
 
-Sessions are told apart by their number, bold at 12 px, colored and without a square behind it.
-All nine colors share one lightness and chroma (dark L .85 C .10; light L .46 C .12), at hues 185, 275, 125, 335, 215, 305, 155, 245 and 5, away from amber.
-The tenth is neutral.
-In the band's own block the number is in strong text, so it never fights the project color next to it.
+| Part | Color (L, C at the project's hue) |
+|---|---|
+| Closed band, filled | .44, .115, with white text |
+| Bar at the side, in the open list | .74, .13 |
 
-## State icons
+The same project always has the same color: yours, from `~/.claude/skim-it/projetos.json`, or a stable hash of its name.
+Both are the same in light and dark, because a mod cannot know the mode.
 
-14 px, 1.5 px stroke, always next to a word.
+## Tool rows
 
-| State | Icon | Color |
-|---|---|---|
-| Running | Progress ring | Neutral |
-| Needs you, approve | Exclamation mark | Amber |
-| Needs you, answer | Question mark | Amber |
-| In the background | Clock | Neutral |
-| Ready to review | Check | Project color |
-| No signal | Crossed-out signal | Neutral |
-| Idle | Moon | Neutral |
+Tool rows are the app's own, with no box, color or line of the mod's in their place.
+A pill behind them and a one-line replacement for each group were tried on 2026-12-31 and rejected: the box around the words made the conversation harder to scan.
 
 ## Background
 
@@ -107,17 +100,19 @@ The drawing is the same in every project and state; only the color changes:
 
 In light mode the art sits on a paper tinted with the project color, never plain white.
 Measured in a headless Edge at 1920×1080: the plain frosted background adds about 12 MB to an empty page, Nebula about 36 MB more and Currents about 41 MB more.
+Since 2026-12-31 the grain filter is drawn only without art, which takes about 30 MB off those two.
 
-The band and its alert keep amber. The background uses the aurora for the same meaning (it replaced a gold light on 2026-11-28, which looked ugly): a wide, faint amber over a dark ground read as brown, so the aurora stays in one bright band at the top and never fills the window.
+The band keeps amber for "answer". The background uses the aurora for the same meaning (it replaced a gold light on 2026-11-28, which looked ugly): a wide, faint amber over a dark ground read as brown, so the aurora stays in one bright band at the top and never fills the window.
 
 ## Layout
 
 - Spacing on a 4 px grid; radius from the Desktop's own `borderStyle="round"`, which matches the design's 8 px.
 - Buttons are neutral; the primary one is inverted (strong text as fill). Selected segments are primary, the others plain.
-- The band fits four widths: wide, medium, narrow and minimal (one line). The fleet row shows the waiting session and one more by title, then compact numbers, then "+N".
+- The band is one line, whatever the width; a long headline is cut. The open list has at most five lines, then "+N older".
 
 ## Where it is tested
 
-`scripts/check-v4.mjs` checks the contrast targets in both modes (numerals at 4.5:1 on every surface for all ten sessions and every project hue, text on neutrals and on the project, 7:1 for primary text on the theme anchors), the SVG output, and the fleet row's plan at each width.
+`scripts/check-v4.mjs` checks the contrast targets in both modes (text on neutrals and on the project, 7:1 for primary text on the theme anchors) and the SVG output.
+`scripts/check-news.mjs` checks white text at 4.5:1 on the band's fill for every hue.
 `scripts/check-look.mjs` checks the global look: surfaces tinted within 0.005 to 0.03 chroma, text at 7:1 and 4.5:1.
 The research behind these choices (Linear, Devin, Cursor, Conductor, Carbon, Primer, Atlassian and ergonomics sources) is in [research/estados-e-cor.md](research/estados-e-cor.md), in Portuguese.

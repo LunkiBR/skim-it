@@ -23,6 +23,8 @@ The engine reads the source before running it and refuses the **whole module** w
 - A button's `onPress` closure does not survive a redraw or a reload. Handle presses in one `ui.press` hook by the button's `key`.
 - The Desktop's `Button` draws its `label` only; a plain button looks like text.
 - `Box` has no per-side border. A rule is a one-line `Box` with a background, or an `Svg`.
+- On the Desktop `dimColor` and the theme keys `inactive` and `subtle` draw at almost full strength over a backdrop; a raw `#hex` or `rgb()` is kept, and `light-dark()` is not. In the theme's `style`, a text color counts only over a nearly opaque `backgroundColor`.
+- `style.ToolUse` reaches the app's own rows, its group headers and the spinner line, but not a hook's tree. A pill behind them was rejected on 2026-12-31: leave tool rows as the app draws them.
 - `borderStyle="round"` uses the Desktop's own radius, close to 8 px.
 - `backgroundColor` takes theme keys and raw colors, including translucent `#rrggbbaa`, which works in light and dark without knowing the mode.
 - An `Svg` wider than its slot is **scaled down, not cropped**. Use SVG only for pieces whose size you know; let native flex and `Text wrap="truncate"` fill a line.
@@ -41,10 +43,11 @@ The engine reads the source before running it and refuses the **whole module** w
 
 - Rows the Desktop draws (`AssistantMessage`, `ToolGroup`, `ToolUse`) carry no turn id. `e.requestId` is the message id or the `tool_use_id`, so the work line ties rows to turns by message id, never by text.
 - Long intermediate narration is drawn as a summary whose text differs from what the model wrote, and on the Desktop that summary row never reaches the `AssistantMessage` hook: a mod can neither hide nor restyle it (traced on 2026-11-15).
-- The Desktop draws its own header for a tool group ("Ran 2 commands, read a file ›") whatever the `ToolGroup` hook returns; the hook only decides what the group shows when opened. A rewrite to `isExpanded: true` does not unfold the group into `ToolUse` rows on the Desktop (traced on 2026-11-15).
+- Since engine 2.1.358 (seen 2026-12-31) the Desktop draws what a `ToolGroup` hook returns in place of its own header ("Ran 2 commands, read a file ›"), and `next` with `isExpanded: true`, returned alone, unfolds the group into `ToolUse` rows. Older builds did neither (traced on 2026-11-15). The live group is still the app's: it joins it to the spinner line. `isCallsOnly` arrives undefined.
+- That unfolded result nested inside the mod's own tree draws nothing: return it alone.
 - Thinking rows are not a render component: no mod reaches them.
 - A row a hook answers with an empty `Box` still keeps its vertical gap in the transcript.
-- Returning the native rows when the work line opens shows nothing: the Desktop keeps them inside its own collapsed group. The mod draws its own open list.
+- The work line opens a list the mod draws itself, not the native rows.
 - `turn.complete` carries the final visible answer, `durationMs` and `turnId`.
 - `TurnDuration` and `InfoNotice` exist only in the terminal.
 - A background subagent's activity may not arrive through `classic.Stop` on every host; `$.agent.list()` is the reliable source.
@@ -66,6 +69,6 @@ The engine reads the source before running it and refuses the **whole module** w
 
 ## Desktop tools
 
-- There is no API to list other sessions. Shared files plus the Desktop's `ccd_session_mgmt` tools through `$.mcp.call` cover it.
+- There is no engine API to list other sessions. The Desktop's `ccd_session_mgmt` tools through `$.mcp.call` cover it: `list_sessions` gives `state` (`needs_input`, `failed`, `working`, `unread`, `idle`) and the sidebar section, `list_events` a session's last events as text.
 - Never await a Desktop tool inside `session.start`, `command.run` or `ui.press`: fire it with `void` and bound it with a timeout.
 - Without the Desktop (terminal, SSH) those calls fail; the mod has to work from its own files alone.

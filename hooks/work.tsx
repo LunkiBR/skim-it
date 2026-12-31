@@ -11,11 +11,9 @@ import { atom, read, update } from 'claude-code'
 import { addBounded } from './cache'
 import { DENSITIES, editedFile, failureText, finish, gist, groupCounts, isFirstKey, keepLast, newLive, norm, owner, summaryText, duration, textKey } from './worklog'
 import type { Density, DoneTurn, Live } from './worklog'
-import { touch } from './fleet'
 import { cnt, getLang, tr } from './i18n'
 import { toneHex } from './tom'
 import { typography } from './tipografia'
-import { away } from './volta'
 
 // O engine só aceita read e update de um atom declarado neste arquivo: a mesma referência (plugin e key
 // literais, mesmo valor inicial) do arquivo dono, declarada de novo aqui.
@@ -29,7 +27,6 @@ const density = atom({ plugin: 'skim-it', key: 'densidade' } as const, 'compacto
 const BUTTON = 'skim-turno-'
 
 let live: Live | null = null
-let lastFiles = 0 // arquivos editados no último turno terminado
 const rendered = new Set<string>() // ids de blocos já desenhados; com teto
 let ticker: { cancel(): void } | null = null
 const RENDERED_MAX = 300
@@ -39,9 +36,6 @@ const grouped = new Set<string>()
 const GROUPED_MAX = 600
 
 /** Desenho de quem chamou quando a linha não é de um turno recolhido (a tipografia, ou o app). */
-
-/** Arquivos editados no turno em andamento ou, passado o fim dele, no último turno. */
-export const editedNow = () => (live ? live.files.size : lastFiles)
 
 export async function getDensity($: any): Promise<Density> {
   const d = (await read($, density)) as string
@@ -223,7 +217,6 @@ export async function workTurnStart($: any, e: any) {
 
 /** Resultado de um turn.step: conta o passo e guarda a narração. */
 export function workStep(r: any) {
-  touch() // um passo de turno também é sinal de vida
   if (!live || r?.turnId !== live.id) return
   live.steps += 1
   const raw = String(r?.answer ?? '')
@@ -242,10 +235,7 @@ export function workToolDone(e: any, res: any) {
   live.log.push({ kind: 'tool', tool: String(e.tool), gist: gist(e.input), failed })
   if (failed) live.failures += 1
   const file = editedFile(String(e.tool), e.input)
-  if (file && !failed) {
-    live.files.add(file)
-    if (away.on) away.files.add(file)
-  }
+  if (file && !failed) live.files.add(file)
 }
 
 /** turn.complete da conversa principal: fecha o turno, guarda o resumo e atualiza o rodapé. */
@@ -261,7 +251,6 @@ export async function workTurnComplete($: any, e: any) {
   ticker = null
   await update($, turnoVivo, () => false).catch(() => undefined)
   if (!finished || finished.id !== e.turnId) return
-  lastFiles = finished.files.size
   // Turno interrompido ou com erro fica como o app desenha: falha nunca some.
   const turn = e.reason === 'answer' ? finish(finished, String(e.answer ?? ''), e.durationMs) : null
   if (turn) {

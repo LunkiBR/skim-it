@@ -29,9 +29,16 @@ export const BASE = makeColors({
 export const SCENE_ID = 'skim-it-fosco'
 export const SCENE_HUE = 250
 
+// Como o app desenha a conversa (2026-12-31): o texto respira. As linhas de ferramenta ficam como o app desenha:
+// uma caixa em volta delas (`style.ToolUse`) foi testada no mesmo dia e rejeitada.
+const STYLE: ThemeSetArgs['style'] = {
+  Text: { fontSize: 16, lineHeight: 26 },
+  Heading: { fontSize: 20, lineHeight: 28 },
+}
+
 // Look com o fundo fosco; `colors` vem do base ou do look do projeto (hooks/lookgen.ts).
 export const lookArgs = (colors: unknown) =>
-  ({ colors, backdrop: { scene: SCENE_ID, id: SCENE_ID, glass: { blur: 12, opacity: 0.64 } } }) as unknown as ThemeSetArgs
+  ({ colors, backdrop: { scene: SCENE_ID, id: SCENE_ID, glass: { blur: 12, opacity: 0.64 } }, style: STYLE }) as unknown as ThemeSetArgs
 
 export const LOOK = lookArgs(BASE.theme)
 

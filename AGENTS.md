@@ -1,6 +1,6 @@
 # Project Context
 
-skim-it is a Claude Code mod, Desktop first, with three fronts: a calm look per project, awareness of sessions running in parallel, and scannable turns.
+skim-it is a Claude Code mod, Desktop first, with three fronts: a calm look per project, news from the sessions running in parallel, and scannable turns.
 The layout is the same in every project; only the color changes.
 Public repository (MIT); README.md is the user-facing description, docs/ the contributor-facing one.
 
@@ -14,17 +14,18 @@ Public repository (MIT); README.md is the user-facing description, docs/ the con
 # Terminology
 
 `Look`: the global Desktop theme sent with `$.theme.set`; one for all windows at once.
-`Band`: what the mod draws above the prompt (project, session, state, alert, fleet, Git).
-`Frota` (fleet): the project's sessions, shared through `~/.claude/skim-it/fleet/*.json`.
+`Band`: the line the mod draws above the prompt, only when another session has news, filled with that project's color.
+`Notícia` (news): a session that failed, waits for you or has an unread answer, told in one headline.
+`Frota` (fleet): the open sessions, shared through `~/.claude/skim-it/fleet/*.json`.
 `Projeto` and `espaço`: kinds declared in `.claude/skim-it.json`; a projeto has sessions toward one goal, an espaço has loose sessions.
 `Subsessão`: a session started from another to work in parallel; a subagent is not a session.
 `Linha de trabalho` (work line): the line a finished turn folds into ("Worked 7m 57s · 54 steps").
 
 # Key Components
 
-`register.tsx` wires events, commands and the look; `band.tsx` is the band, the panels and the only `ui.press` hook; `card.tsx` the settings card.
+`register.tsx` wires events, commands and the look; `band.tsx` is the band and the only `ui.press` hook; `card.tsx` the settings card.
 `work.tsx` and `worklog.ts` are the work line; `tipografia.tsx` and `blocks.ts` the answer typography.
-`fleet.ts` and `fleetcore.ts` are the sessions in parallel; `gitlive.ts` and `gitinfo.ts` the Git line; `topic.ts` the subject.
+`news.ts` and `newscore.ts` are the news from other sessions; `fleet.ts` and `fleetcore.ts` the open sessions and which window is in use.
 `projeto.ts`, `project.ts`, `lookgen.ts`, `importer.ts` and `importar.ts` are the color per project; `look.ts`, `ambient.ts` and `palette.ts` the base look and background.
 `v4.ts` (tokens, icons, SVG), `desenho.ts` (pieces) and `desenhar.tsx` (piece to element) are the drawing.
 

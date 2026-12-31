@@ -1,14 +1,13 @@
 // Testes do sistema de cor v4 (hooks/v4.ts): contraste dos números, tintas e o SVG com as duas paletas.
 // Uso: node --import ./scripts/register.mjs scripts/check-v4.mjs
 import assert from 'node:assert/strict'
-import { faixa, faixaParts, FAIXA_LEFT_W, planFleet, tierOf, statusIcon, fleetPiece, gitPiece } from '../hooks/desenho.ts'
-import { demoPeers, sessionStatus } from '../hooks/fleetcore.ts'
+import { blockPiece } from '../hooks/desenho.ts'
 import { ambientScene } from '../hooks/ambient.ts'
 import { ARTES, parseArte } from '../hooks/braille.ts'
 import { readFileSync } from 'node:fs'
 import { arquivoArte } from './gen-arte.mjs'
 import { textWidth } from '../hooks/measure.ts'
-import { tokens, numeral, contrast, inkFor, svg, icon, themeAnchors, sessionTint, PRIMARY_NEUTRAL } from '../hooks/v4.ts'
+import { tokens, numeral, contrast, inkFor, svg, themeAnchors, sessionTint, PRIMARY_NEUTRAL } from '../hooks/v4.ts'
 
 const cases = []
 const test = (name, fn) => cases.push([name, fn])
@@ -58,12 +57,11 @@ test('inkFor escolhe o de maior contraste e tokens devolve hex', () => {
   for (const v of Object.values(tokens(250, true))) assert.match(v, /^#[0-9a-f]{6}$/)
 })
 
-test('svg: só as classes usadas, duas paletas e hover opcional', () => {
-  const s = svg(40, 20, `<rect class="f-s3 s-b6" width="40" height="20"/>${icon('ready', 0, 0)}`, 250, true)
+test('svg: só as classes usadas e duas paletas', () => {
+  const s = svg(40, 20, `<rect class="f-s3 s-b6" width="40" height="20"/>`, 250)
   assert.match(s, /\.f-s3\{fill:#/)
   assert.match(s, /\.s-b6\{stroke:#/)
   assert.match(s, /prefers-color-scheme: light/)
-  assert.match(s, /\.hv:hover \.bg/)
   assert.ok(!s.includes('f-a9'), 'classe não usada fica de fora')
   assert.ok(!s.includes(String.fromCharCode(0x2014)))
 })
@@ -75,62 +73,6 @@ test('âncoras do tema: o texto principal tem 7:1 em todas as superfícies', () 
     for (const s of ['surface-0', 'surface-2']) assert.ok(contrast(a['text-muted'], a[s]) >= 4.5, `${dark} muted ${s}`)
   }
   assert.equal(PRIMARY_NEUTRAL, false)
-})
-
-test('faixa: a descrição diz tudo, o SVG tem a largura pedida e o assunto some quando não cabe', () => {
-  const base = { hue: 250, name: 'skim-it', idx: 1, topic: 'Implementar a band v4', status: 'precisa', waitingWhat: 'aprovar Bash', statusLabel: 'precisa de você', ofText: 'de 3', seqLabel: 'Sessão 2', minimal: false, waiting: 2, waitingAlt: '2 esperando' }
-  const wide = faixa({ ...base, w: 900 })
-  assert.match(wide.source, /width="900" height="36"/)
-  for (const part of ['skim-it', 'Sessão 2 de 3', 'Implementar a band v4', 'precisa de você', '2 esperando']) assert.ok(wide.alt.includes(part), part)
-  assert.ok(wide.source.includes('Implementar a band v4'))
-  const tiny = faixa({ ...base, w: 300, topic: 'um assunto muito comprido que não cabe aqui de jeito nenhum' })
-  assert.ok(!tiny.source.includes('comprido que não cabe aqui de jeito nenhum'))
-  const min = faixa({ ...base, w: 400, minimal: true })
-  assert.ok(!min.source.includes('Implementar') && min.source.includes('f-a11'))
-  assert.equal(tierOf(900), 'wide'); assert.equal(tierOf(899), 'medium'); assert.equal(tierOf(680), 'medium'); assert.equal(tierOf(679), 'narrow'); assert.equal(tierOf(479), 'minimal')
-  assert.equal(statusIcon('precisa', 'aprovar Bash'), 'approve'); assert.equal(statusIcon('precisa', 'responder pergunta'), 'answer'); assert.equal(statusIcon('hoje'), 'stopped')
-})
-
-test('faixa em duas peças: esquerda larga cortada pela caixa, direita colada na borda, sem número quando sozinha', () => {
-  const base = { hue: 190, name: 'photo-collector', idx: 2, topic: 'Grupos de linhas vazias', status: 'rodando', statusLabel: 'Rodando', ofText: 'de 7', seqLabel: 'Sessão 3', minimal: false, waiting: 0, waitingAlt: '' }
-  const p = faixaParts({ ...base, w: 900 })
-  assert.equal(p.left.width, FAIXA_LEFT_W)
-  assert.match(p.left.source, new RegExp('width="' + FAIXA_LEFT_W + '" height="36"'))
-  assert.ok(p.right.width > 40 && p.right.width < 160, 'direita só com o estado: ' + p.right.width)
-  assert.ok(p.left.source.includes('de 7') && p.left.source.includes('Grupos de linhas vazias'))
-  assert.ok(p.right.source.includes('Rodando') && !p.left.source.includes('Rodando'))
-  const solo = faixaParts({ ...base, w: 900, solo: true })
-  assert.ok(!solo.left.source.includes('de 7') && !solo.alt.includes('Sessão 3'))
-  const min = faixaParts({ ...base, w: 400, minimal: true, waiting: 2, status: 'precisa', waitingWhat: 'aprovar Bash' })
-  assert.ok(min.right.source.includes('f-a11') && !min.left.source.includes('Grupos'))
-  assert.ok(min.right.width > p.right.width - 60, 'contador âmbar na direita da mínima')
-})
-
-test('demonstração: 7 sessões no projeto desta, esta é a terceira e rodando, uma de cada estado', () => {
-  const now = Date.now()
-  const me = { id: 'eu', host: 'h', root: 'c:/x', cwd: 'C:/x', label: 'x', topic: 't', kind: 'idle', lastTurnAt: now - 3600e3, lastEventAt: now - 3600e3, startedAt: now - 10e3, updatedAt: now, editedFiles: 0 }
-  const all = demoPeers(me, now)
-  assert.equal(all.length, 7)
-  const order = [...all].sort((a, b) => a.startedAt - b.startedAt).map(p => p.id)
-  assert.equal(order[2], 'eu')
-  const st = all.map(p => sessionStatus(p, now))
-  for (const s of ['rodando', 'precisa', 'pronta', 'segundo-plano']) assert.ok(st.includes(s), s)
-  assert.equal(sessionStatus(all.find(p => p.id === 'eu'), now), 'rodando')
-})
-
-test('frota: espera com título, uma sessão a mais na larga, +N quando não cabe e nunca passa da largura', () => {
-  const items = Array.from({ length: 10 }, (_, i) => ({ idx: i, status: i < 2 ? 'precisa' : i < 4 ? 'rodando' : 'recente', waitingWhat: 'aprovar Bash', title: 'Sessão número ' + i + ' com um título comprido', detail: 'rodando' }))
-  const wide = planFleet(items, 916 + 100, 'wide')
-  assert.ok(wide.chips[0].titled === 160 && wide.chips[2].titled === 96 && wide.chips[3].titled === 0)
-  const med = planFleet(items, 800, 'medium')
-  assert.ok(med.chips.length <= 5 && med.chips[2].titled === 0 && med.plus === 10 - med.chips.length)
-  for (const [px, tier] of [[1000, 'wide'], [800, 'medium'], [700, 'medium']]) {
-    const plan = planFleet(items, px, tier)
-    assert.ok(fleetPiece(plan.chips, plan.plus, 250, 'Sessão').width <= px - 104, px + ' ' + tier)
-  }
-  assert.ok(planFleet(items, 300, 'wide').plus > 0)
-  assert.ok(gitPiece({ branch: 'main', changes: '· 3 alterações', pr: 'PR #12' }, 250).width > textWidth('main', 12, 500))
-  assert.equal(gitPiece({ branch: '', changes: '', pr: '' }, 250), null)
 })
 
 test('fosco: os três estados se distinguem (repouso apagado, trabalhando na cor do projeto, esperando na aurora)', () => {
@@ -180,17 +122,22 @@ test('arte em braille: as duas formas, a cor segue o projeto, a espera muda o fu
   }
   assert.notEqual(body(ambientScene({ hue: 250, state: 'working', arte: 'nebulosa' })), body(ambientScene({ hue: 250, state: 'working', arte: 'correntes' })))
   assert.ok(!ambientScene({ hue: 250, state: 'working', arte: null }).includes('class="bf"'), 'nenhuma: só o fosco')
+  // O filtro do grão pesa uns 30 MB por janela: só no fosco puro, onde ele aparece.
+  assert.ok(ambientScene({ hue: 250, state: 'working' }).includes('feTurbulence') && !ambientScene({ hue: 250, state: 'working', arte: 'nebulosa' }).includes('feTurbulence'))
   for (const state of ['idle', 'working', 'waiting']) assert.ok(!/animation|@keyframes/.test(ambientScene({ hue: 250, state })), `fosco ${state}: parado`)
 })
 
-test('cor por sessão: cada uma das nove tem a sua tinta, a décima não, e o chip da frota a leva', () => {
+test('cor por sessão: cada uma das nove tem a sua tinta, a décima não', () => {
   const tints = Array.from({ length: 9 }, (_, i) => sessionTint(i))
   assert.ok(tints.every(t => /^#[0-9a-f]{6}$/.test(t)))
   assert.equal(new Set(tints).size, 9, 'nove tintas diferentes')
   assert.equal(sessionTint(9), undefined)
-  const chip = { idx: 1, status: 'rodando', title: 'x', detail: 'd', titled: 0 }
-  assert.ok(fleetPiece([chip], 0, 250, 'Sessão').source.includes('fill="' + tints[1] + '"'), 'o chip da sessão 2 leva a tinta dela')
-  assert.ok(!fleetPiece([{ ...chip, idx: 9 }], 0, 250, 'Sessão').source.includes('fill-opacity'), 'sem matiz próprio, sem tinta')
+})
+
+test('bloco do projeto: nome inteiro quando cabe, cortado quando não', () => {
+  assert.ok(blockPiece('skim-it', 250).source.includes('skim-it'))
+  const cut = blockPiece('um projeto de nome muito comprido mesmo', 250, 80)
+  assert.ok(cut.width <= 100 && !cut.source.includes('comprido mesmo'))
 })
 
 let failed = 0

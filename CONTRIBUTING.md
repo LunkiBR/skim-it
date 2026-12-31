@@ -29,14 +29,14 @@ claude plugin validate .
 npm run typecheck
 ```
 
-- `npm test` runs `scripts/check-*.mjs`: plain Node checks of the pure modules (color engine, states, typography, work line, Git parsing, strings).
+- `npm test` runs `scripts/check-*.mjs`: plain Node checks of the pure modules (color engine, news, typography, work line, strings).
 - `claude plugin test .` runs `tests/*.test.tsx` against the engine's test kit: a hook mounted on a surface, its tree checked by that surface's rules. The kit does not paint, and it accepts some trees the Desktop draws differently (see [docs/ENGINE-NOTES.md](docs/ENGINE-NOTES.md)).
 - `claude plugin validate .` reads the module the way the engine does. It is the only check that catches the rules in [docs/ENGINE-NOTES.md](docs/ENGINE-NOTES.md), and a broken rule means the whole mod does not load.
 - `npm run typecheck` needs the types the engine wrote on the first load.
 
 None of these paint the screen.
 A change you can see needs a look in the app, in light and dark, and a screenshot in the pull request.
-`/skim-it demo` fills the band with a sample fleet of seven sessions, so you can check a layout without opening seven windows.
+`/skim-it demo` fills the band with sample news, so you can check it without opening other sessions.
 
 ## Where things go
 
@@ -59,7 +59,7 @@ The change is a new table in `hooks/i18n.ts` with every key, the command words i
 
 - Code comments are in Portuguese, the docs in English; either is fine in a pull request.
 - No new dependencies: the mod runs inside the engine with nothing but `$`.
-- Keep a drawing hook cheap: it runs on every redraw. Slow work (git, gh, Desktop tools, model calls) runs in the background and redraws with `$.ui.invalidate('ui.render')`.
+- Keep a drawing hook cheap: it runs on every redraw. Slow work (git, Desktop tools, model calls) runs in the background and redraws with `$.ui.invalidate('ui.render')`.
 - One change per pull request, with what it fixes and how you checked it.
 
 ## Reporting a bug

@@ -36,7 +36,14 @@ const AURORA: { dark: [number, number, number]; light: [number, number, number] 
 ]
 const AURORA_AT = [0, 0.28, 0.52, 0.76, 1]
 
-// arte: a arte em braille (hooks/braille.ts) por cima da luz e abaixo do grão. Com arte, a espera muda o fundo inteiro
+// O grão quebra as faixas do degradê no fosco puro. Com arte ele sai: muda no máximo 3 níveis em 255 por pixel e o
+// filtro do tamanho da janela custa uns 30 MB (Edge sem janela, 2026-12-31).
+const GRAIN = {
+  filter: `<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>`,
+  rect: `<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".035" style="mix-blend-mode:overlay"/>`,
+}
+
+// arte: a arte em braille (hooks/braille.ts) por cima da luz. Com arte, a espera muda o fundo inteiro
 // (pedido de 2026-11-30) e a faixa da aurora no alto sai.
 export function ambientScene(o: { hue: number; state: SceneState; arte?: Arte | null }): string {
   const base = LIGHTS[o.state]
@@ -65,13 +72,13 @@ export function ambientScene(o: { hue: number; state: SceneState; arte?: Arte | 
     `<linearGradient id="ah" x1="0" y1="0" x2="1" y2="0">${AURORA_AT.map((o, i) => `<stop offset="${o}" class="w${i}"/>`).join('')}</linearGradient>` +
     `<linearGradient id="av" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".05" stop-color="#fff" stop-opacity=".62"/><stop offset=".22" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
     `<mask id="am"><rect width="${W}" height="${H}" fill="url(#av)"/></mask>` +
-    `<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>` +
+    (o.arte ? '' : GRAIN.filter) +
     `</defs>` +
     `<rect width="${W}" height="${H}" fill="url(#bg)"/>` +
     `<g class="gl"><rect width="${W}" height="${H}" fill="url(#tr)"/><rect width="${W}" height="${H}" fill="url(#bl)"/></g>` +
     `<g class="wm"><rect width="${W}" height="${H}" fill="url(#ah)" mask="url(#am)"/></g>` +
     art.body +
-    `<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".035" style="mix-blend-mode:overlay"/>` +
+    (o.arte ? '' : GRAIN.rect) +
     `</svg>`
   )
 }

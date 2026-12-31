@@ -7,7 +7,7 @@ import { atom, read, update } from 'claude-code'
 
 import { blockPiece, rulePiece } from './desenho'
 import { draw } from './desenhar'
-import { alternarPainel, applyCor, autoLang, runImportar, setArte, setDensidade, setFundoSegue, setIdioma, setLook, setTipografia, storedLang } from './ajustes'
+import { applyCor, autoLang, runImportar, setArte, setDensidade, setFundoSegue, setIdioma, setLook, setTipografia, storedLang } from './ajustes'
 import { myId } from './fleet'
 import type { PeerFile } from './fleetcore'
 import { LANG_NAME, getLang, tr } from './i18n'
@@ -23,7 +23,6 @@ import type { CartaoState } from '../types'
 // O engine só aceita read e update de um atom declarado neste arquivo: a mesma referência (plugin e key
 // literais, mesmo valor inicial) do arquivo dono, declarada de novo aqui.
 const cartao = atom({ plugin: 'skim-it', key: 'cartao' } as const, { inBand: false, away: false, note: '' } as CartaoState)
-const painel = atom({ plugin: 'skim-it', key: 'painel' } as const, false)
 const peers = atom({ plugin: 'skim-it', key: 'peers' } as const, [] as PeerFile[])
 const projeto = atom({ plugin: 'skim-it', key: 'projeto' } as const, { root: '', hue: SCENE_HUE, tipo: 'projeto', hasConfig: false } as ProjectState)
 const tipografia = atom({ plugin: 'skim-it', key: 'tipografia' } as const, false)
@@ -114,7 +113,6 @@ async function cardView($: any, e: any) {
   const arte = parseArte(await $.store.get('fundoArte')) ?? 'nenhuma'
   const typoOn = (await read($, tipografia)) === true
   const density = await getDensity($)
-  const panelOpen = (await read($, painel)) === true
   const proj = (await read($, projeto)) as ProjectState
   // A cor que você escolheu para este projeto (nada ou 'auto': a do arquivo de marca ou do projeto).
   const ownRaw = proj.root ? await $.store.get(colorKey(proj.root)) : undefined
@@ -197,8 +195,6 @@ async function cardView($: any, e: any) {
               </Box>,
             ]
           : []),
-        row('r-painel', tr(lang, 'card.sessions'), tr(lang, 'card.sessionsHelp'),
-          seg([['painel-on', tr(lang, 'card.show'), panelOpen], ['painel-off', tr(lang, 'card.hide'), !panelOpen]])),
       ])}
 
       {sec('s-geral', tr(lang, 'card.secGeneral'), [
@@ -255,11 +251,6 @@ export async function cardPress($: any, e: any): Promise<boolean> {
     else if (what === 'arte-nebulosa' || what === 'arte-correntes' || what === 'arte-nenhuma') await setArte($, what.slice(5) as 'nebulosa' | 'correntes' | 'nenhuma')
     else if (what === 'tip-on' || what === 'tip-off') await setTipografia($, what === 'tip-on')
     else if (what.startsWith('dens-') && (DENSITIES as readonly string[]).includes(what.slice(5))) await setDensidade($, what.slice(5) as Density)
-    else if (what === 'painel' || what === 'painel-on' || what === 'painel-off') {
-      // Mostrar e Ocultar só alternam quando o painel não está já como pedido.
-      const isOpen = (await read($, painel)) === true
-      if (what === 'painel' || isOpen !== (what === 'painel-on')) await alternarPainel($)
-    }
     else if (what === 'cor-propor' || what === 'cor-aprovar' || what === 'cor-substituir') {
       const text = await runImportar($, what === 'cor-propor' ? 'propor' : what === 'cor-aprovar' ? 'aprovar' : 'aprovar!')
       await update($, cartao, (was: CartaoState) => ({ ...was, note: text }))

@@ -2,7 +2,6 @@
 // só, e o idioma do mod. O register.tsx lê os comandos; o cartão chama as mesmas funções.
 import { atom, read, update } from 'claude-code'
 
-import { togglePanel } from './fleet'
 import { LANG_NAME, getLang, resolveLang, setLang, tr } from './i18n'
 import type { Lang } from './i18n'
 import { aprovar, importar } from './importar'
@@ -50,7 +49,8 @@ export async function applyLook($: any): Promise<string> {
   }
   let set
   try {
-    set = await $.theme.set(args)
+    // Um app que ainda não conhece `style` recusa o look inteiro: vai de novo sem ele.
+    set = await $.theme.set(args).catch(() => $.theme.set({ ...args, style: undefined }))
   } catch (error) {
     // Um engine que recuse o formato não pode derrubar o início da sessão nem a mensagem.
     return (lookState.note = tr(lang, 'look.refused', { err: String(error) }))
@@ -128,11 +128,6 @@ export async function setTipografia($: any, isOn: boolean): Promise<string> {
 export async function setDensidade($: any, d: Density): Promise<string> {
   await setDensity($, d)
   return tr(getLang(), 'cmd.dens', { v: tr(getLang(), ('d.' + d) as 'd.compacto') })
-}
-
-export async function alternarPainel($: any): Promise<string> {
-  await togglePanel($)
-  return tr(getLang(), 'cmd.panel')
 }
 
 export async function setLook($: any, isOn: boolean): Promise<string> {

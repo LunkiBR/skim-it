@@ -8,7 +8,7 @@
 <p align="center">
   A calmer, more scannable Claude Code Desktop.
   <br>
-  One line for every turn of work, answers you can skim, and a band that shows every session you run in parallel.
+  One line for every turn of work, answers you can skim, and a band that tells you when another session has news.
 </p>
 
 <p align="center">
@@ -52,7 +52,6 @@ Before a session's first message the mod is not running yet, so the list shows `
 ### Requirements
 
 - Claude Code 2.1.325 or newer, in the Code tab of Claude Desktop.
-- `git` on the PATH for the Git line, and the [GitHub CLI](https://cli.github.com) signed in for PRs and CI (optional).
 - Built and used daily on Windows; macOS and Linux should work but have not been tested yet.
 
 If another theme mod (such as `/custom-theme`) is on for the same project, the two will trade the look on every message.
@@ -73,15 +72,13 @@ The sessions leave one small file each in `~/.claude/skim-it/fleet/`; delete `~/
 ## What changes
 
 skim-it is not a status bar.
-It changes how the whole Desktop reads, in seven places:
+It changes how the whole Desktop reads, in five places:
 
 1. [All the work, in one line](#all-the-work-in-one-line)
 2. [Answers you can skim](#answers-you-can-skim)
-3. [A band above the prompt](#a-band-above-the-prompt)
-4. [The session that needs you comes first](#the-session-that-needs-you-comes-first)
-5. [Every session, by state](#every-session-by-state)
-6. [Every project, its own color](#every-project-its-own-color)
-7. [A background that follows the session](#a-background-that-follows-the-session)
+3. [A band that speaks only when there is news](#a-band-that-speaks-only-when-there-is-news)
+4. [Every project, its own color](#every-project-its-own-color)
+5. [A background that follows the session](#a-background-that-follows-the-session)
 
 And one card holds every setting: [`/skim-it`](#one-card-for-every-setting).
 
@@ -114,55 +111,23 @@ Three densities: compact (one line per turn, the default), balanced (one line pe
 With typography on, the mod asks the model to write longer answers in sections: a one-sentence summary first, then a heading for each part.
 Each heading is drawn one step larger, with a rule between sections; tables, code and lists are left as the app draws them, and a short answer stays as it is.
 
-### A band above the prompt
+### A band that speaks only when there is news
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="docs/images/band-light.png">
-    <img alt="The skim-it band above the prompt: the project, the session number, its subject and state, an alert for the session that needs you, the other sessions by number and state, and the Git line" src="docs/images/band-dark.png" width="820">
-  </picture>
-</p>
+The band stays empty until another session fails, waits for you or ends an answer you have not read.
+Then it is one line, filled with that project's color, with the project and a short headline written by Haiku; what needs your answer comes first.
+`+N` opens the list, up to five pieces of news each with a bar of color, and a click opens the session.
+It shows only in the window you typed in last, and needs the Desktop's session tools: there is no band in a terminal.
 
-- **Who am I.** The project in its own color, the session number ("3 of 10") and an automatic subject written by Haiku.
-- **What I am doing.** One icon and one word: running, needs you, in the background, ready to review, no signal, idle.
-- **The rest of the fleet.** Every other session of the project by number and state, the waiting ones first.
-- **Git.** Branch, changes and PR with its CI. A click opens a panel with your open PRs, changed files and recent branches.
+To name and color your projects in the news, create `~/.claude/skim-it/projetos.json`:
 
-<details>
-<summary>Four widths, and the states</summary>
-<br>
-<p align="center">
-  The band fits four widths, from a wide window down to a single line in a split view.
-  <br><br>
-  <img alt="The band at a medium width" src="docs/images/band-medium.png" width="420">
-  <img alt="The band in a narrow window" src="docs/images/band-narrow.png" width="300">
-  <br><br>
-  <img alt="The states and their icons, plus the ten session numerals" src="docs/images/states.png" width="300">
-</p>
-</details>
+```json
+[{ "nome": "Shop", "matiz": 201, "apelidos": ["Storefront"] }]
+```
 
-### The session that needs you comes first
-
-<p align="center">
-  <img alt="Another session needs an approval: an amber line says Session 2 needs you, approve Bash, with an Open session 2 button" src="https://github.com/LunkiBR/skim-it/raw/media/gifs/needs-you.gif" width="880">
-</p>
-
-When another session of the project is waiting for an approval or an answer, an amber line says which one and what it needs, with a button that opens it.
-Amber is used for nothing else, so it always means you.
-
-### Every session, by state
-
-<p align="center">
-  <img alt="The sessions panel: needs you, running, in the background, ready to review, no signal and idle, each with its sessions" src="https://github.com/LunkiBR/skim-it/raw/media/frames/panel.jpg" width="880">
-</p>
-
-The sessions panel lists all sessions of the project grouped by state, with whoever is waiting on top, parent and child sessions, and a safe bulk archive for the ones idle for over 30 days.
+The keys are in Portuguese: name, hue and nicknames.
+A session's project comes from its sidebar section, then a name or nickname in its title, then the session that started it.
 
 ### Every project, its own color
-
-<p align="center">
-  <img alt="Three bands, one per project: photo-collector in teal, LIA Task in blue and socialdesign-staging in violet" src="docs/images/band-per-project.png" width="820">
-</p>
 
 A calm, high-contrast look: tinted grays, primary text at 7:1 on every surface, color only where it means something.
 Each project gets its own color and the look follows the session you typed in last.
@@ -207,7 +172,7 @@ Choose **None** if memory is tight; a split view draws no background at all.
 Type `/skim-it` and every setting is in one card; each one is also a [command](#commands).
 Since 0.4.3 the card also has **Background art** (Nebula, Currents, None) and **Pick a color** (nine colors and Automatic); the image above is from before them.
 
-> The film and these images redraw Claude Code Desktop from the mod's own design and code (band, colors and backgrounds), on a demo fleet of sessions like the one `/skim-it demo` shows.
+> The film and these images redraw Claude Code Desktop from the mod's own design and code (colors and backgrounds), on a demo fleet of sessions; the band they show is the old one.
 > In the app the mod draws the same layout with the Desktop's own components, so radius and type follow your Desktop.
 
 ## Commands
@@ -223,12 +188,11 @@ Commands take English or Portuguese words (`density` or `densidade`).
 | `/skim-it density compact\|balanced\|detailed` | How much of a turn's work stays visible |
 | `/skim-it look on\|off` | The skim-it look on the Desktop |
 | `/skim-it background follows on\|off` | The look follows the project of the session you typed in last |
-| `/skim-it panel` | Opens or closes the sessions panel |
 | `/skim-it background art nebula\|currents\|none` | Braille art along the background edges, in the project color (also in the settings card) |
 | `/skim-it color teal\|cyan\|sky\|blue\|indigo\|violet\|purple\|magenta\|pink\|#rrggbb\|auto` | This project's color, chosen by you (also one click in the settings card); it lives in the plugin's store, so no file changes |
 | `/skim-it import` | Proposes a brand file from the project's colors; `import approve` writes it |
 | `/skim-it language auto\|pt\|en` | The mod's language; `auto` follows Claude Code |
-| `/skim-it demo` | Shows a sample fleet of seven sessions, for screenshots and recordings |
+| `/skim-it demo` | Shows sample news in the band, for screenshots and recordings |
 
 ## Brand file
 
@@ -246,7 +210,7 @@ To give a repository a color everyone shares, put `.claude/skim-it.json` at its 
 
 | Key | Meaning |
 |---|---|
-| `tipo` | `projeto` (sessions toward one goal: band, panel, parent and child) or `espaço` (loose sessions that only share a folder: color and subject only) |
+| `tipo` | `projeto` (sessions toward one goal) or `espaço` (loose sessions that only share a folder) |
 | `marca.primaria` | The project color; it becomes the accent and the hue of the look |
 | `marca.secundaria`, `marca.neutra` | Optional extra brand colors |
 | `areas` | Paths that change intensity (`vibrante` or `denso`), never the hue |
@@ -256,11 +220,11 @@ The keys are in Portuguese because the mod was born in Portuguese.
 
 ## Privacy and what it runs
 
-- **Session files.** Each session writes a small JSON file to `~/.claude/skim-it/fleet/` (project root, subject, state, timestamps) so the other sessions can see it. Nothing leaves your machine.
+- **Session files.** Each session writes a small JSON file to `~/.claude/skim-it/fleet/` (project root, folder name, timestamps) so a window knows whether it is the one you are using. Nothing leaves your machine.
 - **Prompt.** With typography on, in the Desktop, a short note goes with each of your prompts, read only by the model, asking for answers in sections. Turn typography off and it stops.
-- **Subject.** The automatic subject is one short Haiku call per turn through Claude Code's own model access, with the start of your request and of the answer.
-- **Desktop tools.** Session titles, parent sessions and the archive go through the Desktop's own session tools. In a terminal or over SSH those calls fail quietly and the band uses the session files alone.
-- **Processes.** `git` (status, branch, diff stats, recent branches) and `gh` (PR list and checks), only in the session's folder. Opening another session hands a `claude://` or `https://` link to the system.
+- **Headlines.** Each piece of news is one short Haiku call through Claude Code's own model access, with the other session's title, the start and end of its last answer and your project names. The headline is kept in the plugin's store.
+- **Desktop tools.** The list of sessions and the last events of the ones with news come from the Desktop's own session tools. Without them there is no band.
+- **Processes.** `git`, only to find the repository root of the session's folder. Opening a session from the band hands a `claude://` link to the system.
 - **No network** of its own, no telemetry.
 
 ## How it works
@@ -277,7 +241,7 @@ cd skim-it
 claude --plugin-dir .
 ```
 
-The checks are plain Node scripts for the pure logic (color engine, states, typography, Git parsing):
+The checks are plain Node scripts for the pure logic (color engine, news, typography, work line):
 
 ```bash
 npm test

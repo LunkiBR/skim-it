@@ -128,53 +128,18 @@ export function txt(x: number, y: number, s: string, size: number, weight: numbe
 /**
  * O documento SVG. A cor vem de classes `f-<token>` (fill) e `s-<token>` (stroke) no corpo; o estilo leva só
  * as usadas, no escuro por padrão e no claro dentro de `prefers-color-scheme: light`, como o fundo
- * (ambient.ts). `hover` liga o `.hv:hover .bg` (chip mais claro sob o ponteiro; exige Svg isInteractive).
+ * (ambient.ts).
  */
-export function svg(w: number, h: number, body: string, hue: number, hover = false): string {
+export function svg(w: number, h: number, body: string, hue: number): string {
   const used = new Set<string>()
   for (const m of body.matchAll(/class="([^"]*)"/g)) for (const c of (m[1] as string).split(/\s+/)) if (/^[fs]-\w+$/.test(c)) used.add(c)
   const dark = tokens(hue, true)
   const light = tokens(hue, false)
   const rule = (c: string, k: Tokens) => `.${c}{${c[0] === 'f' ? 'fill' : 'stroke'}:${k[c.slice(2) as TokenName]}}`
-  let css = [...used].map(c => rule(c, dark)).join('')
-  let cssLight = [...used].map(c => rule(c, light)).join('')
-  if (hover) {
-    css += `.hv:hover .bg{fill:${dark.s4}}`
-    cssLight += `.hv:hover .bg{fill:${light.s4}}`
-  }
+  const css = [...used].map(c => rule(c, dark)).join('')
+  const cssLight = [...used].map(c => rule(c, light)).join('')
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="${FONT}">` +
     `<style>${css}@media (prefers-color-scheme: light){${cssLight}}</style>${body}</svg>`
   )
-}
-
-// ---- ícones de estado: 14 x 14, traço 1,5 ----
-
-export type IconKind = 'running' | 'approve' | 'answer' | 'background' | 'ready' | 'nosignal' | 'stopped'
-
-const ICONS: Record<IconKind, string> = {
-  running:
-    '<circle cx="7" cy="7" r="5.75" fill="none" class="s-b6" stroke-width="1.5"/><path d="M7 1.25 A5.75 5.75 0 1 1 1.25 7" fill="none" class="s-sec" stroke-width="1.5" stroke-linecap="round"/>',
-  approve:
-    '<circle cx="7" cy="7" r="6.5" class="f-a9"/><rect x="6.25" y="3.4" width="1.5" height="4.6" rx="0.75" class="f-dk"/><circle cx="7" cy="10.1" r="0.95" class="f-dk"/>',
-  answer:
-    '<circle cx="7" cy="7" r="6.5" class="f-a9"/><path d="M5.25 5.35 C5.25 4.35 6.05 3.65 7 3.65 C7.95 3.65 8.75 4.3 8.75 5.2 C8.75 6 8.2 6.35 7.65 6.7 C7.25 6.95 7 7.25 7 7.85" fill="none" class="s-dk" stroke-width="1.4" stroke-linecap="round"/><circle cx="7" cy="10.15" r="0.9" class="f-dk"/>',
-  background:
-    '<circle cx="7" cy="7" r="5.75" fill="none" class="s-sec" stroke-width="1.5"/><path d="M7 4.1 V7 L9 8.2" fill="none" class="s-sec" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
-  ready:
-    '<circle cx="7" cy="7" r="6.5" class="f-p9"/><path d="M4.3 7.2 L6.2 9 L9.8 5.2" fill="none" class="s-pink" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  nosignal:
-    '<path d="M1.6 6.3 C4.6 3.2 9.4 3.2 12.4 6.3" fill="none" class="s-weak" stroke-width="1.4" stroke-linecap="round"/><path d="M3.8 8.5 C5.6 6.7 8.4 6.7 10.2 8.5" fill="none" class="s-weak" stroke-width="1.4" stroke-linecap="round"/><circle cx="7" cy="10.8" r="1" class="f-weak"/><path d="M2.4 2.2 L11.6 12.2" fill="none" class="s-weak" stroke-width="1.4" stroke-linecap="round"/>',
-  stopped:
-    '<path d="M11.2 8.6 A4.8 4.8 0 1 1 5.4 2.8 A3.8 3.8 0 0 0 11.2 8.6 Z" fill="none" class="s-weak" stroke-width="1.4" stroke-linejoin="round"/>',
-}
-
-/** O ícone dentro de um `<g>` posicionado em (x, y). */
-export function icon(kind: IconKind, x: number, y: number): string {
-  return `<g transform="translate(${+x.toFixed(2)} ${y})">${ICONS[kind]}</g>`
-}
-
-/** O ícone sozinho, num SVG de 14 x 14. */
-export function iconSvg(kind: IconKind, hue: number): string {
-  return svg(14, 14, ICONS[kind], hue)
 }

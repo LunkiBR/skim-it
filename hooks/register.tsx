@@ -5,7 +5,7 @@ import type { EngineInterface, Register } from 'claude-code'
 // Sem extensão, como o session-hue (que carrega assim); os scripts de checagem importam com .ts.
 import { memo } from './cache'
 import { SCENE_ID } from './look'
-import { applyLook, loadLang, lookNoteText, lookState, registerCommand, runImportar, setArte, setCor, setFundoSegue, setIdioma, setLook, setTipografia, alternarPainel, setDensidade } from './ajustes'
+import { applyLook, loadLang, lookNoteText, lookState, registerCommand, runImportar, setArte, setCor, setFundoSegue, setIdioma, setLook, setTipografia, setDensidade } from './ajustes'
 import { openCard, registerCard } from './card'
 import { cnt, getLang, parseCommand, tr, unknownText } from './i18n'
 import { ambientScene } from './ambient'
@@ -13,20 +13,15 @@ import { parseArte } from './braille'
 import type { Arte } from './braille'
 import type { SceneState } from './ambient'
 import type { PeerFile } from './fleetcore'
-import { registerWork, loadDensity, editedNow, workStep, workToolDone, workTurnComplete, workTurnStart } from './work'
+import { registerWork, loadDensity, workStep, workToolDone, workTurnComplete, workTurnStart } from './work'
 import { registerBand } from './band'
-import { fleetCommits, fleetDone, fleetPrompt, fleetResume, fleetStop, fleetWaiting, fleetWorking, hasBackground, retopic, retopicFromSession, startFleet, touch } from './fleet'
-import { GIT_EVERY_MS, loadGit } from './gitlive'
+import { fleetStop, fleetTyped, fleetWorking, hasBackground, refreshAgents, startFleet } from './fleet'
+import { loadNews, startNews } from './news'
 import { loadProject } from './projeto'
-import { endsAsking } from './retorno'
-import { voltaPrompt, voltaStart, voltaTurnComplete, voltaTurnStart } from './volta'
 import { SECTIONS_PROMPT } from './tipografia'
-import type { Links } from '../types'
 
 // O engine só aceita read e update de um atom declarado neste arquivo: a mesma referência (plugin e key
 // literais, mesmo valor inicial) do arquivo dono, declarada de novo aqui.
-const assunto = atom({ plugin: 'skim-it', key: 'assunto' } as const, '')
-const links = atom({ plugin: 'skim-it', key: 'links' } as const, { ok: false, titles: {}, links: {}, old: [] } as Links)
 const peers = atom({ plugin: 'skim-it', key: 'peers' } as const, [] as PeerFile[])
 const tipografia = atom({ plugin: 'skim-it', key: 'tipografia' } as const, false)
 const turnoVivo = atom({ plugin: 'skim-it', key: 'turnoVivo' } as const, false)
@@ -36,10 +31,8 @@ const turnoVivo = atom({ plugin: 'skim-it', key: 'turnoVivo' } as const, false)
 // session-hue). Cada janela mostra uma sessão, e o hook de Backdrop desta sessão desenha o dela.
 let sceneState: SceneState = 'idle'
 let askPendingAt = 0
-let askTool = ''
 let stateSeen = false
 let stateWaiting = false
-let isGitTicking = false
 // Repouso e amarelo só depois de 5 s firmes (pedido de 2026-11-17): o turno curto que a notificação de uma
 // tarefa em segundo plano abre e o classificador do modo automático decidindo não piscam a tela. Só o
 // desenho espera; o agente nem sabe disso.
@@ -78,7 +71,6 @@ function resumeAsk($: EngineInterface) {
   if (askPendingAt === 0) return
   askPendingAt = 0
   setScene($, 'working')
-  fleetResume($)
 }
 
 export const register: Register = on => {
@@ -98,14 +90,9 @@ export const register: Register = on => {
     // A primeira versão fixava "look não desenhado" no rodapé; o status fica até alguém limpar.
     $.ui.status(undefined)
     await loadProject($)
-    await voltaStart($)
     await applyLook($)
     await startFleet($)
-    if (!isGitTicking) {
-      isGitTicking = true
-      void loadGit($)
-      $.clock.every(GIT_EVERY_MS, () => void loadGit($))
-    }
+    startNews($)
     // Ao carregar ou recarregar, as respostas já na tela passam pela tipografia salva.
     $.ui.invalidate('ui.render')
     return next(e)
@@ -118,16 +105,8 @@ export const register: Register = on => {
     const isOwner = kind === 'composer' || kind === 'bridge'
     // O look segue quem digitou por último: notificação de tarefa e despertador não o roubam.
     if (!kind || isOwner) void loadProject($).then(() => applyLook($)).catch(() => undefined)
-    try {
-      await voltaPrompt($, e)
-      // Só um pedido seu limpa "pronta para revisar" e "terminou perguntando"; notificação e despertador não.
-      if (isOwner) fleetPrompt($)
-      const text = (e.text ?? '').trim()
-      // Primeiro pedido: assunto provisório pelo Haiku, sem esperar.
-      if (isOwner && text && !text.startsWith('/') && !(await read($, assunto))) void retopic($, text)
-    } catch {
-      // a frota nunca atrapalha o prompt
-    }
+    // As notícias vão para a janela onde você digita; notificação e despertador não as levam.
+    if (isOwner) void fleetTyped($).then(() => loadNews($)).catch(() => undefined)
     // Tipografia ligada no Desktop: uma nota ao lado do pedido, que só o modelo lê, pede a resposta em
     // seções ##. O prompt de sistema não serve: o sec-default passa o prompt.compose por cima dos mods
     // (visto em 2026-11-15). Comando não leva nota.
@@ -154,9 +133,8 @@ export const register: Register = on => {
   on('turn.start', async ($, e, next) => {
     await workTurnStart($, e)
     if (e.agentId === undefined) {
-      voltaTurnStart(e)
       setScene($, 'working')
-      fleetWorking($)
+      fleetWorking()
     }
     return next(e)
   })
@@ -165,17 +143,8 @@ export const register: Register = on => {
     await workTurnComplete($, e)
     if (e.agentId === undefined) {
       askPendingAt = 0
+      void refreshAgents($)
       settleIdle($)
-      try {
-        const answered = e.reason === 'answer'
-        fleetDone($, editedNow(), answered, answered && endsAsking(String(e.answer ?? '')))
-        void fleetCommits($, answered)
-        void voltaTurnComplete($, e)
-        void loadGit($)
-        if (answered) void retopicFromSession($)
-      } catch {
-        // a frota nunca atrapalha o fim do turno
-      }
     }
     return next(e)
   })
@@ -197,15 +166,11 @@ export const register: Register = on => {
     if (e.status === 'waiting') {
       stateWaiting = true
       setScene($, 'waiting')
-      const w = e.waitingFor
-      fleetWaiting($, w === 'permission prompt' ? (('aprovar ' + (askTool || 'ferramenta')) as `aprovar ${string}`) : w === 'sandbox request' ? 'aprovar sandbox' : 'responder pergunta')
     } else if (stateWaiting) {
       stateWaiting = false
       // Fim de turno e interrupção já cuidam do repouso (turn.complete); aqui só o "respondi e segue".
-      if (e.status === 'busy') {
-        setScene($, 'working')
-        fleetResume($)
-      } else settleIdle($)
+      if (e.status === 'busy') setScene($, 'working')
+      else settleIdle($)
     }
     return next(e)
   })
@@ -215,8 +180,6 @@ export const register: Register = on => {
   on('tool.check', async ($, e, next) => {
     const verdict = await next(e)
     const asks = (verdict as { decision?: string } | undefined)?.decision === 'ask'
-    // Só o nome da ferramenta, para o texto "aprovar Bash"; quem decide que a espera é real é o session.state.
-    if (asks) askTool = String(e.tool ?? 'ferramenta')
     if (e.agentId !== undefined || stateSeen) return verdict
     if (asks) {
       const at = (askPendingAt = await $.clock.now())
@@ -224,9 +187,7 @@ export const register: Register = on => {
         if (askPendingAt !== at) return
         // Só espera se o turno ainda roda (turn.complete já zerou o pedido, mas a tela não mente).
         void read($, turnoVivo).then((running) => {
-          if (askPendingAt !== at || running !== true) return
-          setScene($, 'waiting')
-          fleetWaiting($, ('aprovar ' + askTool) as `aprovar ${string}`)
+          if (askPendingAt === at && running === true) setScene($, 'waiting')
         })
       })
     } else if (askPendingAt !== 0 && (await $.clock.now()) - askPendingAt > QUIET_MS) {
@@ -248,33 +209,22 @@ export const register: Register = on => {
   // múltipla escolha espera você até a resposta voltar.
   on('tool.call', async ($, e, next) => {
     if (e.agentId !== undefined) return next(e)
-    touch()
     resumeAsk($)
     const asking = e.tool === 'AskUserQuestion'
-    if (asking) {
-      setScene($, 'waiting')
-      fleetWaiting($, 'responder pergunta')
-    }
+    if (asking) setScene($, 'waiting')
     try {
       const res = await next(e)
       workToolDone(e, res)
       return res
     } finally {
       // Só volta a "trabalhando" se o turno ainda roda: depois de um turno interrompido não há o que retomar.
-      if (asking && (await read($, turnoVivo))) {
-        setScene($, 'working')
-        fleetResume($)
-      }
+      if (asking && (await read($, turnoVivo))) setScene($, 'working')
     }
   })
 
-  // Fim do turno clássico: o que continua em segundo plano (agentes, comandos, despertadores).
+  // Fim do turno clássico: o que continua em segundo plano (agentes e comandos).
   on('classic.Stop', async ($, e, next) => {
-    try {
-      fleetStop($, e)
-    } catch {
-      // idem
-    }
+    fleetStop(e)
     return next(e)
   })
 
@@ -314,8 +264,6 @@ export const register: Register = on => {
         return { text: await setTipografia($, c.on) }
       case 'densidade':
         return { text: await setDensidade($, c.value) }
-      case 'painel':
-        return { text: await alternarPainel($) }
       case 'look':
         return { text: await setLook($, c.on) }
       case 'fundo':
@@ -329,7 +277,7 @@ export const register: Register = on => {
       case 'idioma':
         return { text: await setIdioma($, c.value) }
       case 'demo': {
-        // Frota de exemplo na band, para ver e gravar o desenho completo (fica no store: sobrevive à recarga).
+        // Notícias de exemplo na band, para ver e gravar o desenho (fica no store: sobrevive à recarga).
         const isOn = (await $.store.get('demo')) !== true
         await $.store.set('demo', isOn)
         $.ui.invalidate('ui.render')
@@ -344,8 +292,7 @@ export const register: Register = on => {
       default: {
         const isOn = await read($, tipografia)
         const fleet = ((await read($, peers)) as PeerFile[]).length
-        const desk = (await read($, links)).ok ? tr(lang, 'help.deskOk') : tr(lang, 'help.deskDown')
-        const now = tr(lang, 'help.now', { tip: tr(lang, isOn ? 'help.on' : 'help.off'), look: lookNoteText(), scene: tr(lang, ('scene.' + sceneState) as 'scene.idle'), fleet: cnt(lang, fleet, 'help.fleet'), desk })
+        const now = tr(lang, 'help.now', { tip: tr(lang, isOn ? 'help.on' : 'help.off'), look: lookNoteText(), scene: tr(lang, ('scene.' + sceneState) as 'scene.idle'), fleet: cnt(lang, fleet, 'help.fleet') })
         return { text: tr(lang, 'help') + '\n\n' + now }
       }
     }
